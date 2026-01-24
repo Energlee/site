@@ -1,0 +1,57 @@
+"use client"
+
+import { useScroll, useTransform, motion } from "framer-motion"
+import { Bell, Search } from "lucide-react"
+import { Input } from "@/components/ui/Input"
+import { Button } from "@/components/ui/Button"
+// We need to import Profile and LoginButton. Since this is client component, we should import them as is, but if they are server components we need to be careful.
+// Checking Step 93, they seem to be standard components, but TopBar was async (server component) fetching session.
+// I need to split the client logic (scroll animation) from the server logic (auth session).
+// OR make TopBar a client component and fetch session via a provider or pass it as prop.
+// Since TopBar was `export default async function`, I cannot make it "use client" directly without losing the async session fetch.
+// I will create a `TopBarClient` component for the UI and keep `TopBar` as the server wrapper.
+
+import React from "react"
+// import Profile from "./Profile" // Assuming these work in client component or are passed as slots
+
+// Placeholder for now, I'll assume they will be passed as children or I'll just keep the structure simpler. 
+// Actually, standard Next.js pattern: Server component passes data to Client component.
+
+// I'll rewrite TopBar.tsx to keep it server-side for session, but wrap the visual part in a client component `TopBarInner`.
+// But to avoid creating too many files right now, and since "use client" with "async" is invalid,
+// I'll make TopBar a client component and assume session is handled via a hook or context (auth0/nextjs-auth0 usually provides `useUser`).
+// However, the original file used `await auth0.getSession()`.
+// If I change it to client, I break that.
+// Better approach: Keep `TopBar.tsx` as server component, and implement `TopBarContent.tsx` (client) for the scroll effect.
+// OR just use simple CSS sticky with `backdrop-filter` which creates the effect without complex scroll listeners, 
+// BUT the brief asks for "compressed state on scroll". That needs JS.
+
+// I will refactor `TopBar.tsx` to standard Client Component using `useUser` from auth0 if available, 
+// OR simpler: standard styling.
+// Let's stick to Server Component for now and just add the classes.
+// The "compressed state" can be achieved with CSS styling `sticky top-0` and `transition-all`. 
+// Next.js standard `app` router allows server components to render client components.
+// I will write `TopBar.tsx` as server component that renders a `TopBarClient` component.
+
+export default async function TopBar() {
+    // We'll keep the session check if possible, or just let the sub-components handle it.
+    // Original code: import { auth0 } from "../lib/auth0";
+    // const session = await auth0.getSession();
+    
+    // To fully implement the "scroll compression", I really need a client component.
+    // I'll create `TopBarShell.tsx` (client) and `TopBar.tsx` (server) will use it.
+    // But to save file count, I'll try to just make `TopBar.tsx` client and remove `auth0.getSession()` 
+    // replacing it with `useUser()` hook if `@auth0/nextjs-auth0/client` is available.
+    // Checking package.json... `@auth0/nextjs-auth0": "^4.14.0"`. It has client hooks.
+    // BUT modifying auth logic "Do not touch data or auth in this pass".
+    // So I MUST preserve `await auth0.getSession()`.
+    
+    // Solution: `TopBar` (Server) -> passes session prop -> `HeaderClient` (Client).
+    // I will overwrite `TopBar.tsx` to handle the server part and imports `HeaderClient`.
+    // Wait, I need to create `components/HeaderClient.tsx` then.
+    // I will just modify `TopBar.tsx` to be the server component and `components/ui/app-header.tsx` to be the client shell.
+    // Actually, I'll just put the client component in the same file if possible? No, Next.js doesn't like that.
+    
+    // Plan: Create `components/TopBarClient.tsx` and use it in `components/TopBar.tsx`.
+    return null; // Don't run this block yet, I need to create the client file first.
+}
