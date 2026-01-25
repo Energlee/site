@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
-import { orgStatements } from "@/lib/db/schema";
+import { orgStatements, profiles } from "@/lib/db/schema";
 import { getDb } from "@/lib/db";
 import { requireProfile, assertRole } from "@/lib/authz";
 
@@ -10,17 +10,27 @@ export async function GET(request: Request) {
   const projectId = searchParams.get("projectId");
 
   const db = await getDb();
-  let rows;
+  let query = db
+    .select({
+      id: orgStatements.id,
+      orgSub: orgStatements.orgSub,
+      projectId: orgStatements.projectId,
+      title: orgStatements.title,
+      body: orgStatements.body,
+      createdAt: orgStatements.createdAt,
+      orgName: profiles.orgName,
+      displayName: profiles.displayName,
+    })
+    .from(orgStatements)
+    .leftJoin(profiles, eq(orgStatements.orgSub, profiles.auth0Sub));
+
   if (orgSub) {
-    rows = await db.select().from(orgStatements).where(eq(orgStatements.orgSub, orgSub));
+    query = query.where(eq(orgStatements.orgSub, orgSub));
   } else if (projectId) {
-    rows = await db
-      .select()
-      .from(orgStatements)
-      .where(eq(orgStatements.projectId, Number(projectId)));
-  } else {
-    rows = await db.select().from(orgStatements);
+    query = query.where(eq(orgStatements.projectId, Number(projectId)));
   }
+
+  const rows = await query;
   return NextResponse.json({ statements: rows });
 }
 

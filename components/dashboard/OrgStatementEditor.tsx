@@ -3,23 +3,39 @@
 import { useCallback, useEffect, useState } from "react";
 import RichTextEditor from "@/components/dashboard/RichTextEditor";
 
-export default function OrgStatementEditor({ orgSub }: { orgSub: string }) {
+export default function OrgStatementEditor({
+  orgSub,
+  projectId,
+  onSaved,
+}: {
+  orgSub: string;
+  projectId?: number;
+  onSaved?: () => void;
+}) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [preview, setPreview] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/statements?orgSub=${orgSub}`);
+    const url = projectId
+      ? `/api/statements?projectId=${projectId}`
+      : `/api/statements?orgSub=${orgSub}`;
+    const res = await fetch(url);
     if (!res.ok) return;
     const data = (await res.json()) as {
-      statements?: Array<{ title?: string; body?: string }>;
+      statements?: Array<{ title?: string; body?: string; orgSub?: string | null }>;
     };
-    if (data.statements?.length) {
-      setTitle(data.statements[0].title || "");
-      setBody(data.statements[0].body || "");
+    const rows = data.statements || [];
+    const match = projectId ? rows.find((row) => row.orgSub === orgSub) : rows[0];
+    if (match) {
+      setTitle(match.title || "");
+      setBody(match.body || "");
+    } else {
+      setTitle("");
+      setBody("");
     }
-  }, [orgSub]);
+  }, [orgSub, projectId]);
 
   useEffect(() => {
     load();
@@ -30,10 +46,14 @@ export default function OrgStatementEditor({ orgSub }: { orgSub: string }) {
     const res = await fetch("/api/statements", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, body }),
+      body: JSON.stringify({ title, body, projectId }),
     });
-    if (res.ok) setMsg("Saved");
-    else setMsg("Unable to save");
+    if (res.ok) {
+      setMsg("Saved");
+      onSaved?.();
+    } else {
+      setMsg("Unable to save");
+    }
   };
 
   return (

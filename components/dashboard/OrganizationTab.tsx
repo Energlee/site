@@ -1,27 +1,52 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import ChatPanel from "./ChatPanel";
+import OrgStatementEditor from "./OrgStatementEditor";
 
-export default function OrganizationTab({ projectId }: { projectId: number }) {
+export default function OrganizationTab({
+  projectId,
+  viewerOrgSub,
+  canEditStatement,
+}: {
+  projectId: number;
+  viewerOrgSub?: string | null;
+  canEditStatement?: boolean;
+}) {
   const [statements, setStatements] = useState<
-    Array<{ id: number; orgSub: string; title: string; body: string }>
+    Array<{
+      id: number;
+      orgSub: string;
+      title: string;
+      body: string;
+      orgName?: string | null;
+      displayName?: string | null;
+    }>
   >([]);
   const [orgsInPlay, setOrgsInPlay] = useState<
     Array<{ orgSub: string; displayName?: string | null; orgName?: string | null }>
   >([]);
 
-  useEffect(() => {
-    (async () => {
-      const res = await fetch(`/api/statements?projectId=${projectId}`);
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        statements?: Array<{ id: number; orgSub: string; title: string; body: string }>;
-      };
-      setStatements(data.statements || []);
-    })();
+  const loadStatements = useCallback(async () => {
+    const res = await fetch(`/api/statements?projectId=${projectId}`);
+    if (!res.ok) return;
+    const data = (await res.json()) as {
+      statements?: Array<{
+        id: number;
+        orgSub: string;
+        title: string;
+        body: string;
+        orgName?: string | null;
+        displayName?: string | null;
+      }>;
+    };
+    setStatements(data.statements || []);
   }, [projectId]);
+
+  useEffect(() => {
+    loadStatements();
+  }, [loadStatements]);
 
   useEffect(() => {
     (async () => {
@@ -59,16 +84,28 @@ export default function OrganizationTab({ projectId }: { projectId: number }) {
       </div>
       <div className="dashboard-grid">
         <ChatPanel projectId={projectId} title="Project chat" />
-        <div className="info-card">
-          <h2 className="card-title">Organization statements</h2>
-          <ul className="review-list">
-            {statements.map((s) => (
-              <li key={s.id}>
-                <strong>{s.title}</strong>
-                <div className="body-text" dangerouslySetInnerHTML={{ __html: s.body }} />
-              </li>
-            ))}
-          </ul>
+        <div>
+          {canEditStatement && viewerOrgSub ? (
+            <OrgStatementEditor
+              orgSub={viewerOrgSub}
+              projectId={projectId}
+              onSaved={loadStatements}
+            />
+          ) : null}
+          <div className="info-card" style={{ marginTop: "1rem" }}>
+            <h2 className="card-title">Organization statements</h2>
+            <ul className="review-list">
+              {statements.map((s) => (
+                <li key={s.id}>
+                  <strong>{s.title}</strong>
+                  <p className="helper-text">
+                    By {s.orgName ?? s.displayName ?? "Organization"}
+                  </p>
+                  <div className="body-text" dangerouslySetInnerHTML={{ __html: s.body }} />
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </div>

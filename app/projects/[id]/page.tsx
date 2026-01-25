@@ -55,6 +55,7 @@ export default async function ProjectPage({
           project={project}
           updates={updates}
           role={profile.role as "developer" | "organization" | "community"}
+          viewerSub={profile.auth0Sub}
           profileCoords={{
             lat: profile.communityLat ?? profile.orgLat ?? profile.devHqLat,
             lng: profile.communityLng ?? profile.orgLng ?? profile.devHqLng,

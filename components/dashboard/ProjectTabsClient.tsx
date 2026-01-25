@@ -19,6 +19,7 @@ export default function ProjectTabsClient({
   project,
   updates,
   role,
+  viewerSub,
   profileCoords,
   userLocationLabel,
   developerProfile,
@@ -27,6 +28,7 @@ export default function ProjectTabsClient({
   project: ProjectRow;
   updates: UpdateRow[];
   role: "developer" | "organization" | "community";
+  viewerSub?: string | null;
   profileCoords?: { lat?: number | null; lng?: number | null };
   userLocationLabel?: string | null;
   developerProfile?: ProfileSummary | null;
@@ -285,7 +287,13 @@ export default function ProjectTabsClient({
         </div>
       ) : null}
 
-      {tab === "org" ? <OrganizationTab projectId={project.id} /> : null}
+      {tab === "org" ? (
+        <OrganizationTab
+          projectId={project.id}
+          viewerOrgSub={role === "organization" ? viewerSub : null}
+          canEditStatement={role === "organization"}
+        />
+      ) : null}
 
       {showProjectEditor ? (
         <div className="modal-backdrop" role="dialog" aria-modal="true">
