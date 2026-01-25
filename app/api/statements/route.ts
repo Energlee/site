@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   const projectId = searchParams.get("projectId");
 
   const db = await getDb();
-  let query = db
+  const baseQuery = db
     .select({
       id: orgStatements.id,
       orgSub: orgStatements.orgSub,
@@ -24,13 +24,11 @@ export async function GET(request: Request) {
     .from(orgStatements)
     .leftJoin(profiles, eq(orgStatements.orgSub, profiles.auth0Sub));
 
-  if (orgSub) {
-    query = query.where(eq(orgStatements.orgSub, orgSub));
-  } else if (projectId) {
-    query = query.where(eq(orgStatements.projectId, Number(projectId)));
-  }
-
-  const rows = await query;
+  const rows = orgSub
+    ? await baseQuery.where(eq(orgStatements.orgSub, orgSub))
+    : projectId
+    ? await baseQuery.where(eq(orgStatements.projectId, Number(projectId)))
+    : await baseQuery;
   return NextResponse.json({ statements: rows });
 }
 
