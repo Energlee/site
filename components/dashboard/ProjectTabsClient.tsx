@@ -88,21 +88,30 @@ export default function ProjectTabsClient({
             centerLng={profileCoords?.lng ?? project.serviceLng}
           />
           <div className="info-card summary-card">
+            <div className="flex flex-row justify-between">
             <h2 className="card-title">Summary</h2>
-            {role === "developer" ? (
-              <div style={{ marginTop: "1.2rem" }}>
-                <button
+            {role === "developer" && (
+              <button
                   className="button primary"
                   type="button"
                   onClick={() => setShowProjectEditor(true)}
                 >
                   Edit project
                 </button>
-              </div>
-            ) : null}
+            )}
+            </div>
             <div
               className="body-text"
               dangerouslySetInnerHTML={{ __html: project.summary ?? "No summary yet." }}
+            />
+            <h3 className="card-title" style={{ marginTop: "1rem" }}>
+              Description
+            </h3>
+            <div
+              className="body-text"
+              dangerouslySetInnerHTML={{
+                __html: project.description ?? "No description yet.",
+              }}
             />
             {covered !== null ? (
               <p className="status-pill" style={{ marginTop: "0.8rem" }}>
@@ -215,6 +224,7 @@ export default function ProjectTabsClient({
           <div className="modal-card" style={{ maxHeight: "85vh", overflowY: "auto" }}>
             <ProjectEditor
               projectId={project.id}
+              project={project}
               variant="plain"
               onClose={() => setShowProjectEditor(false)}
             />

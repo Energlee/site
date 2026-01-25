@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import RichTextEditor from "@/components/dashboard/RichTextEditor";
+import type { ProjectRow } from "./ProjectTabs";
 
 export default function ProjectEditor({
   projectId,
+  project,
   variant = "card",
   onClose,
 }: {
   projectId: number;
+  project?: ProjectRow | null;
   variant?: "card" | "plain";
   onClose?: () => void;
 }) {
@@ -24,6 +27,19 @@ export default function ProjectEditor({
   const [preview, setPreview] = useState(false);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!project) return;
+    setSummary(project.summary ?? "");
+    setDescription(project.description ?? "");
+    setStatus(project.status ?? "proposed");
+    setCapacityMw(project.capacityMw ?? "");
+    setHomesPowered(project.homesPowered ?? "");
+    setStartPeriod(project.startPeriod ?? "");
+    setEndPeriod(project.endPeriod ?? "");
+    setServiceZip(project.serviceZip ?? "");
+    setServiceRadiusKm(project.serviceRadiusKm ?? "");
+  }, [project]);
 
   const save = async () => {
     setSaving(true);
