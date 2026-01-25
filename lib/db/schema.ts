@@ -157,6 +157,18 @@ export const questionSummaries = sqliteTable("question_summaries", {
     .default(sql`(unixepoch() * 1000)`),
 });
 
+export const resourceSummaries = sqliteTable("resource_summaries", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  projectId: integer("project_id").notNull(),
+  summary: text("summary").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+});
+
 export const chatRooms = sqliteTable("chat_rooms", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   orgSub: text("org_sub"),
@@ -182,7 +194,10 @@ export const projectResources = sqliteTable("project_resources", {
   projectId: integer("project_id").notNull(),
   title: text("title").notNull(),
   url: text("url").notNull(),
+  resourceType: text("resource_type").notNull().default("resource"),
   category: text("category"),
+  contactEmail: text("contact_email"),
+  contactPhone: text("contact_phone"),
   starred: integer("starred", { mode: "boolean" }).notNull().default(false),
   starReason: text("star_reason"),
   description: text("description"),

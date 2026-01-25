@@ -1064,6 +1064,19 @@ body::after {
   overflow-wrap: anywhere;
 }
 
+.resource-contact {
+  margin-top: 0.35rem;
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.resource-contact a {
+  color: var(--text);
+  text-decoration: underline;
+}
+
 .resource-verify {
   margin-top: 0.6rem;
   display: flex;
@@ -1103,6 +1116,7 @@ body::after {
   margin-top: 0.6rem;
   display: flex;
   justify-content: flex-end;
+  gap: 0.6rem;
 }
 
 .info-card {
@@ -1125,6 +1139,18 @@ body::after {
   padding: 0.4rem 0.6rem;
   font-family: inherit;
   font-size: 0.9rem;
+}
+
+.resource-summary {
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.resource-summary .body-text {
+  margin: 0;
 }
 
 .resource-star-actions {

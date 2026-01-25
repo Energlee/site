@@ -17,6 +17,9 @@ export default function ProjectResources({
       url: string;
       description?: string | null;
       category?: string | null;
+      resourceType?: string | null;
+      contactEmail?: string | null;
+      contactPhone?: string | null;
       starred?: boolean | null;
       starReason?: string | null;
       resourceHash?: string | null;
@@ -28,6 +31,9 @@ export default function ProjectResources({
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
   const [description, setDescription] = useState("");
+  const [resourceType, setResourceType] = useState<"resource" | "contact">("resource");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
   const [category, setCategory] = useState("Research");
   const [customCategory, setCustomCategory] = useState("");
   const [useCustomCategory, setUseCustomCategory] = useState(false);
@@ -35,6 +41,11 @@ export default function ProjectResources({
   const [showModal, setShowModal] = useState(false);
   const [sortBy, setSortBy] = useState<"date" | "category" | "starred">("date");
   const [starDrafts, setStarDrafts] = useState<Record<number, string>>({});
+  const [resourceSummary, setResourceSummary] = useState<string | null>(null);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [summarySpeaking, setSummarySpeaking] = useState(false);
+  const [summarySpeakError, setSummarySpeakError] = useState<string | null>(null);
   const categoryColors: Record<string, string> = {
     Research: "#2f6fdd",
     Environmental: "#2f9d5f",
@@ -52,6 +63,9 @@ export default function ProjectResources({
         url: string;
         description?: string | null;
         category?: string | null;
+        resourceType?: string | null;
+        contactEmail?: string | null;
+        contactPhone?: string | null;
         resourceHash?: string | null;
         solanaTxSignature?: string | null;
         solanaCluster?: string | null;
@@ -66,25 +80,39 @@ export default function ProjectResources({
   }, [load]);
 
   const submit = async () => {
-    if (!title || !url) return;
+    if (resourceType === "contact") {
+      if (!contactEmail.trim() && !contactPhone.trim()) {
+        setMsg("Add an email or phone.");
+        return;
+      }
+    } else if (!title || !url) {
+      return;
+    }
     setMsg(null);
     const pickedCategory = useCustomCategory
       ? customCategory.trim()
       : category.trim();
+    const isContact = resourceType === "contact";
     const res = await fetch(`/api/projects/${projectId}/resources`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         title,
-        url,
-        description,
-        category: pickedCategory || null,
+        url: isContact ? "" : url,
+        description: isContact ? "" : description,
+        category: isContact ? null : pickedCategory || null,
+        resourceType,
+        contactEmail: contactEmail.trim() || null,
+        contactPhone: contactPhone.trim() || null,
       }),
     });
     if (res.ok) {
       setTitle("");
       setUrl("");
       setDescription("");
+      setContactEmail("");
+      setContactPhone("");
+      setResourceType("resource");
       setCustomCategory("");
       setUseCustomCategory(false);
       setCategory("Research");
@@ -124,6 +152,80 @@ export default function ProjectResources({
     return bDate - aDate;
   });
 
+  const contactResources = sortedResources.filter((r) => r.resourceType === "contact");
+  const nonContactResources = sortedResources.filter((r) => r.resourceType !== "contact");
+
+  const requestSummary = async () => {
+    setSummaryLoading(true);
+    setSummaryError(null);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/resources/summary`, {
+        method: "POST",
+      });
+      const data = (await res.json()) as { summary?: string; error?: string };
+      if (!res.ok) {
+        setSummaryError(data.error || "Unable to summarize.");
+        setResourceSummary(null);
+      } else {
+        setResourceSummary(data.summary ?? null);
+      }
+    } catch {
+      setSummaryError("Unable to summarize.");
+      setResourceSummary(null);
+    } finally {
+      setSummaryLoading(false);
+    }
+  };
+
+  const speakSummary = async () => {
+    if (!resourceSummary) return;
+    if (summarySpeaking) return;
+    setSummarySpeakError(null);
+    setSummarySpeaking(true);
+
+    try {
+      const res = await fetch("/api/text-to-speech", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: resourceSummary.trim() }),
+      });
+
+      if (!res.ok) {
+        const data = (await res.json()) as { error?: string };
+        setSummarySpeakError(data.error ?? "Unable to play audio right now.");
+        return;
+      }
+
+      if (!res.body) {
+        setSummarySpeakError("No audio stream available.");
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const chunks: BlobPart[] = [];
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (value) {
+          chunks.push(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength));
+        }
+      }
+      const blob = new Blob(chunks, { type: "audio/mpeg" });
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audio.onended = () => URL.revokeObjectURL(url);
+      audio.onerror = () => {
+        URL.revokeObjectURL(url);
+        setSummarySpeakError("Unable to play audio right now.");
+      };
+      await audio.play();
+    } catch {
+      setSummarySpeakError("Unable to play audio right now.");
+    } finally {
+      setSummarySpeaking(false);
+    }
+  };
+
   return (
     <div className="info-card">
       <div className="flex justify-between items-center">
@@ -145,11 +247,47 @@ export default function ProjectResources({
             <option value="starred">Starred</option>
           </select>
         </label>
+        <button
+          className="button ghost"
+          type="button"
+          onClick={requestSummary}
+          disabled={summaryLoading}
+        >
+          {summaryLoading ? "Summarizing..." : "Summarize"}
+        </button>
       </div>
+      {resourceSummary || summaryError ? (
+        <div className="resource-summary">
+          {resourceSummary ? (
+            <>
+              <p className="body-text">{resourceSummary}</p>
+              <div className="project-chat-speak-row">
+                <button
+                  className="button ghost"
+                  type="button"
+                  onClick={speakSummary}
+                  disabled={summarySpeaking}
+                >
+                  {summarySpeaking ? "Speaking..." : "Speak"}
+                </button>
+              </div>
+            </>
+          ) : null}
+          {summaryError ? <p className="helper-text">{summaryError}</p> : null}
+          {summarySpeakError ? <p className="helper-text">{summarySpeakError}</p> : null}
+        </div>
+      ) : null}
       <ul className="review-list" style={{ marginTop: "1rem" }}>
-        {sortedResources.map((r) => (
-          <li key={r.id} className="resource-item">
-            {r.category ? (
+        {[...contactResources, ...nonContactResources].map((r) => (
+          <li
+            key={r.id}
+            className={`resource-item${r.resourceType === "contact" ? " contact-item" : ""}`}
+          >
+            {r.resourceType === "contact" ? (
+              <span className="resource-category" style={{ background: "#1e6fbf" }}>
+                Contact info
+              </span>
+            ) : r.category ? (
               <span
                 className="resource-category"
                 style={{
@@ -159,10 +297,25 @@ export default function ProjectResources({
                 {r.category}
               </span>
             ) : null}
-            <strong>{r.title}</strong>
-            <div className="resource-link">
-              <span>Resource link:</span> <a href={r.url}>{r.url}</a>
-            </div>
+            <strong>{r.title || (r.resourceType === "contact" ? "Contact info" : "Resource")}</strong>
+            {r.resourceType === "contact" ? (
+              <div className="resource-contact">
+                {r.contactEmail ? (
+                  <span>
+                    Email: <a href={`mailto:${r.contactEmail}`}>{r.contactEmail}</a>
+                  </span>
+                ) : null}
+                {r.contactPhone ? (
+                  <span>
+                    Phone: <a href={`tel:${r.contactPhone}`}>{r.contactPhone}</a>
+                  </span>
+                ) : null}
+              </div>
+            ) : (
+              <div className="resource-link">
+                <span>Resource link:</span> <a href={r.url}>{r.url}</a>
+              </div>
+            )}
             {r.description ? (
               <div className="body-text" dangerouslySetInnerHTML={{ __html: r.description }} />
             ) : null}
@@ -182,7 +335,7 @@ export default function ProjectResources({
                 Added {new Date(r.createdAt).toLocaleDateString()}
               </p>
             ) : null}
-            {canEdit ? (
+            {canEdit && r.resourceType !== "contact" ? (
               <div className="resource-star-actions">
                 <label className="resource-star-toggle">
                   <input
@@ -214,66 +367,97 @@ export default function ProjectResources({
             <h2 className="card-title">Add resource</h2>
             <div className="form-grid" style={{ marginTop: "1rem" }}>
               <label className="field field-full">
-                Resource title
-                <input value={title} onChange={(e) => setTitle(e.target.value)} />
-              </label>
-              <label className="field field-full">
-                URL
-                <input value={url} onChange={(e) => setUrl(e.target.value)} />
-              </label>
-              <label className="field field-full">
-                Category
+                Entry type
                 <select
-                  value={useCustomCategory ? "__custom__" : category}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    if (value === "__custom__") {
-                      setUseCustomCategory(true);
-                    } else {
-                      setUseCustomCategory(false);
-                      setCategory(value);
-                    }
-                  }}
+                  value={resourceType}
+                  onChange={(e) => setResourceType(e.target.value as typeof resourceType)}
                 >
-                  {[
-                    "Research",
-                    "Environmental",
-                    "Local Homeowners",
-                    "Policy Updates",
-                    ...Array.from(
-                      new Set(
-                        resources
-                          .map((r) => r.category)
-                          .filter((value): value is string => Boolean(value))
-                      )
-                    ),
-                  ]
-                    .filter((value, index, arr) => arr.indexOf(value) === index)
-                    .map((value) => (
-                      <option key={value} value={value}>
-                        {value}
-                      </option>
-                    ))}
-                  <option value="__custom__">Custom category…</option>
+                  <option value="resource">Resource</option>
+                  <option value="contact">Contact info</option>
                 </select>
               </label>
-              {useCustomCategory ? (
-                <label className="field field-full">
-                  Custom category
-                  <input
-                    value={customCategory}
-                    onChange={(e) => setCustomCategory(e.target.value)}
-                  />
-                </label>
-              ) : null}
               <label className="field field-full">
-                Description (WYSIWYG)
-                <RichTextEditor
-                  value={description}
-                  onChange={setDescription}
-                  minHeight={120}
-                />
+                {resourceType === "contact" ? "Label (optional)" : "Resource title"}
+                <input value={title} onChange={(e) => setTitle(e.target.value)} />
               </label>
+              {resourceType === "contact" ? (
+                <>
+                  <label className="field field-full">
+                    Contact email
+                    <input
+                      value={contactEmail}
+                      onChange={(e) => setContactEmail(e.target.value)}
+                    />
+                  </label>
+                  <label className="field field-full">
+                    Contact phone
+                    <input
+                      value={contactPhone}
+                      onChange={(e) => setContactPhone(e.target.value)}
+                    />
+                  </label>
+                </>
+              ) : (
+                <>
+                  <label className="field field-full">
+                    URL
+                    <input value={url} onChange={(e) => setUrl(e.target.value)} />
+                  </label>
+                  <label className="field field-full">
+                    Category
+                    <select
+                      value={useCustomCategory ? "__custom__" : category}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        if (value === "__custom__") {
+                          setUseCustomCategory(true);
+                        } else {
+                          setUseCustomCategory(false);
+                          setCategory(value);
+                        }
+                      }}
+                    >
+                      {[
+                        "Research",
+                        "Environmental",
+                        "Local Homeowners",
+                        "Policy Updates",
+                        ...Array.from(
+                          new Set(
+                            resources
+                              .map((r) => r.category)
+                              .filter((value): value is string => Boolean(value))
+                          )
+                        ),
+                      ]
+                        .filter((value, index, arr) => arr.indexOf(value) === index)
+                        .map((value) => (
+                          <option key={value} value={value}>
+                            {value}
+                          </option>
+                        ))}
+                      <option value="__custom__">Custom category…</option>
+                    </select>
+                  </label>
+                  {useCustomCategory ? (
+                    <label className="field field-full">
+                      Custom category
+                      <input
+                        value={customCategory}
+                        onChange={(e) => setCustomCategory(e.target.value)}
+                      />
+                    </label>
+                  ) : null}
+                  <label className="field field-full">
+                    Description (WYSIWYG)
+                    <RichTextEditor
+                      value={description}
+                      onChange={setDescription}
+                      minHeight={120}
+                    />
+                  </label>
+                </>
+              )}
               <div className="field-full modal-actions">
                 <button className="button primary" type="button" onClick={submit}>
                   Save resource

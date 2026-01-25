@@ -17,7 +17,6 @@ export default async function SiteHeader() {
         alt="Energlee Logo"
         width={40}
         height={40}
-        className="site-header-logo"
       />
       <Link className="site-header-title" href="/">
         Energlee

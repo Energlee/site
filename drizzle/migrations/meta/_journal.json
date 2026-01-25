@@ -78,6 +78,20 @@
       "when": 1769353511693,
       "tag": "0010_wonderful_sage",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1769357097143,
+      "tag": "0011_solid_human_fly",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1769357361580,
+      "tag": "0012_wise_blindfold",
+      "breakpoints": true
     }
   ]
 }

@@ -46,6 +46,8 @@ export default function QASection({
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [summaryModalOpen, setSummaryModalOpen] = useState(false);
+  const [summarySpeaking, setSummarySpeaking] = useState(false);
+  const [summarySpeakError, setSummarySpeakError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const [questionRes, categoryRes] = await Promise.all([
@@ -156,6 +158,64 @@ export default function QASection({
     setSummaryLoading(false);
   };
 
+  const speakSummary = async () => {
+    if (!summary) return;
+    if (summarySpeaking) return;
+    const text = [
+      summary.overall_summary,
+      ...summary.category_summaries.map(
+        (item) => `${item.category}: ${item.summary}`
+      ),
+    ]
+      .join(" ")
+      .trim();
+    if (!text) return;
+    setSummarySpeakError(null);
+    setSummarySpeaking(true);
+
+    try {
+      const res = await fetch("/api/text-to-speech", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+
+      if (!res.ok) {
+        const data = (await res.json()) as { error?: string };
+        setSummarySpeakError(data.error ?? "Unable to play audio right now.");
+        return;
+      }
+
+      if (!res.body) {
+        setSummarySpeakError("No audio stream available.");
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const chunks: BlobPart[] = [];
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (value) {
+          chunks.push(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength));
+        }
+      }
+      const blob = new Blob(chunks, { type: "audio/mpeg" });
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audio.onended = () => URL.revokeObjectURL(url);
+      audio.onerror = () => {
+        URL.revokeObjectURL(url);
+        setSummarySpeakError("Unable to play audio right now.");
+      };
+      await audio.play();
+    } catch {
+      setSummarySpeakError("Unable to play audio right now.");
+    } finally {
+      setSummarySpeaking(false);
+    }
+  };
+
   return (
     <div className="info-card">
       <div className="qa-header">
@@ -218,11 +278,24 @@ export default function QASection({
                     </div>
                   ))}
                 </div>
+                <div className="project-chat-speak-row">
+                  <button
+                    className="button ghost"
+                    type="button"
+                    onClick={speakSummary}
+                    disabled={summarySpeaking}
+                  >
+                    {summarySpeaking ? "Speaking..." : "Speak"}
+                  </button>
+                </div>
               </div>
             ) : (
               <p className="qa-summary-empty">No summary yet.</p>
             )}
             {summaryError ? <p className="qa-summary-error">{summaryError}</p> : null}
+            {summarySpeakError ? (
+              <p className="qa-summary-error">{summarySpeakError}</p>
+            ) : null}
           </div>
         </div>
       ) : null}

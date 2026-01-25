@@ -90,10 +90,35 @@ export async function POST(
 
   const body = (await request.json()) as Record<string, unknown>;
   const createdAt = new Date();
+  const resourceType =
+    typeof body.resourceType === "string" && body.resourceType.trim()
+      ? body.resourceType.trim()
+      : "resource";
+  const title =
+    typeof body.title === "string" && body.title.trim()
+      ? body.title.trim()
+      : resourceType === "contact"
+        ? "Contact info"
+        : "Resource";
+  const url =
+    typeof body.url === "string"
+      ? body.url.trim()
+      : "";
+  const contactEmail =
+    typeof body.contactEmail === "string" && body.contactEmail.trim()
+      ? body.contactEmail.trim()
+      : null;
+  const contactPhone =
+    typeof body.contactPhone === "string" && body.contactPhone.trim()
+      ? body.contactPhone.trim()
+      : null;
   const resourcePayload = {
     projectId: Number(id),
-    title: (body.title as string) ?? "Resource",
-    url: (body.url as string) ?? "",
+    title,
+    url,
+    resourceType,
+    contactEmail,
+    contactPhone,
     category: (body.category as string) || null,
     description: (body.description as string) || null,
     createdAt: createdAt.getTime(),
@@ -120,7 +145,10 @@ export async function POST(
       projectId: Number(id),
       title: resourcePayload.title,
       url: resourcePayload.url,
+      resourceType,
       category: resourcePayload.category,
+      contactEmail,
+      contactPhone,
       starred: Boolean(body.starred),
       starReason: (body.starReason as string) || null,
       description: resourcePayload.description,
