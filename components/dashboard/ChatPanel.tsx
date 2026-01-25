@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 export default function ChatPanel({
   orgSub,
@@ -19,6 +19,107 @@ export default function ChatPanel({
     []
   );
   const [text, setText] = useState("");
+  const aliasMap = useMemo(() => {
+    const adjectives = [
+      "Amber",
+      "Arbor",
+      "Brisk",
+      "Cedar",
+      "Cloud",
+      "Copper",
+      "Dune",
+      "Echo",
+      "Fern",
+      "Flint",
+      "Grove",
+      "Harbor",
+      "Ivy",
+      "Juniper",
+      "Linen",
+      "Maple",
+      "Moss",
+      "Nova",
+      "Ochre",
+      "Pine",
+      "Quartz",
+      "River",
+      "Sage",
+      "Stone",
+      "Tide",
+      "Umber",
+      "Vale",
+      "Willow",
+      "Wren",
+      "Zephyr",
+    ];
+    const nouns = [
+      "Badger",
+      "Bison",
+      "Canyon",
+      "Cardinal",
+      "Comet",
+      "Coyote",
+      "Cypress",
+      "Dahlia",
+      "Falcon",
+      "Fox",
+      "Harrier",
+      "Heron",
+      "Lynx",
+      "Marlin",
+      "Meadow",
+      "Orchid",
+      "Otter",
+      "Plover",
+      "Quail",
+      "Raven",
+      "Ridge",
+      "Sparrow",
+      "Summit",
+      "Tern",
+      "Vesper",
+      "Wolf",
+      "Yarrow",
+      "Zinnia",
+    ];
+
+    const hashString = (value: string) => {
+      let hash = 0;
+      for (let i = 0; i < value.length; i += 1) {
+        hash = (hash << 5) - hash + value.charCodeAt(i);
+        hash |= 0;
+      }
+      return Math.abs(hash);
+    };
+
+    const makeAlias = (seed: string, salt: number) => {
+      const hash = hashString(`${seed}:${salt}`);
+      const adjective = adjectives[hash % adjectives.length];
+      const noun = nouns[(Math.floor(hash / adjectives.length) % nouns.length)];
+      return `Anonymous ${adjective} ${noun}`;
+    };
+
+    const users = Array.from(new Set(messages.map((m) => m.userSub)));
+    const used = new Set<string>();
+    const map = new Map<string, string>();
+
+    users.forEach((user, index) => {
+      let alias = "";
+      let salt = 0;
+      while (salt < 200) {
+        alias = makeAlias(user, salt);
+        if (!used.has(alias)) break;
+        salt += 1;
+      }
+      if (used.has(alias)) {
+        alias = `Anonymous ${index + 1}`;
+      }
+      used.add(alias);
+      map.set(user, alias);
+    });
+
+    return map;
+  }, [messages]);
 
   const loadRooms = useCallback(async () => {
     const params = new URLSearchParams();
@@ -100,7 +201,7 @@ export default function ChatPanel({
       <div className="map-canvas" style={{ minHeight: 200, padding: "1rem", overflowY: "auto" }}>
         {messages.map((m) => (
           <div key={m.id} className="body-text" style={{ marginBottom: "0.6rem" }}>
-            <strong>{m.userSub}</strong>: {m.body}
+            <strong>{aliasMap.get(m.userSub) ?? "Anonymous"}</strong>: {m.body}
           </div>
         ))}
       </div>
