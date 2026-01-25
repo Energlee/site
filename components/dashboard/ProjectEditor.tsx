@@ -3,7 +3,15 @@
 import { useState } from "react";
 import RichTextEditor from "@/components/dashboard/RichTextEditor";
 
-export default function ProjectEditor({ projectId }: { projectId: number }) {
+export default function ProjectEditor({
+  projectId,
+  variant = "card",
+  onClose,
+}: {
+  projectId: number;
+  variant?: "card" | "plain";
+  onClose?: () => void;
+}) {
   const [summary, setSummary] = useState("");
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState("proposed");
@@ -45,8 +53,8 @@ export default function ProjectEditor({ projectId }: { projectId: number }) {
     }
   };
 
-  return (
-    <div className="info-card">
+  const content = (
+    <>
       <h2 className="card-title">Project editor</h2>
       <div className="form-grid">
         <label className="field field-full">
@@ -124,6 +132,11 @@ export default function ProjectEditor({ projectId }: { projectId: number }) {
           >
             {preview ? "Hide preview" : "Show preview"}
           </button>
+          {onClose ? (
+            <button className="button ghost" type="button" onClick={onClose}>
+              Close
+            </button>
+          ) : null}
           {msg ? <span className="helper-text">{msg}</span> : null}
         </div>
       </div>
@@ -142,6 +155,12 @@ export default function ProjectEditor({ projectId }: { projectId: number }) {
           <div className="body-text" dangerouslySetInnerHTML={{ __html: description || "—" }} />
         </div>
       ) : null}
-    </div>
+    </>
   );
+
+  if (variant === "plain") {
+    return <div>{content}</div>;
+  }
+
+  return <div className="info-card">{content}</div>;
 }

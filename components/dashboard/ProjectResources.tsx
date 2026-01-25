@@ -23,6 +23,7 @@ export default function ProjectResources({
   const [url, setUrl] = useState("");
   const [description, setDescription] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+  const [showModal, setShowModal] = useState(false);
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/projects/${projectId}/resources`);
@@ -57,6 +58,7 @@ export default function ProjectResources({
       setDescription("");
       setMsg("Saved");
       load();
+      setShowModal(false);
     } else {
       setMsg("Unable to save");
     }
@@ -64,31 +66,16 @@ export default function ProjectResources({
 
   return (
     <div className="info-card">
+      <div className="flex justify-between items-center">
       <h2 className="card-title">Info & resources</h2>
       {canEdit ? (
-        <div className="form-grid">
-          <label className="field field-full">
-            Resource title
-            <input value={title} onChange={(e) => setTitle(e.target.value)} />
-          </label>
-          <label className="field field-full">
-            URL
-            <input value={url} onChange={(e) => setUrl(e.target.value)} />
-          </label>
-          <label className="field field-full">
-            Description (WYSIWYG)
-            <RichTextEditor
-              value={description}
-              onChange={setDescription}
-              minHeight={120}
-            />
-          </label>
-          <button className="button primary" type="button" onClick={submit}>
+        // <div style={{ marginTop: "1rem" }}>
+          <button className="button primary" type="button" onClick={() => setShowModal(true)}>
             Add resource
           </button>
-          {msg ? <span className="helper-text">{msg}</span> : null}
-        </div>
+        // </div>
       ) : null}
+      </div>
       <ul className="review-list" style={{ marginTop: "1rem" }}>
         {resources.map((r) => (
           <li key={r.id}>
@@ -104,6 +91,40 @@ export default function ProjectResources({
           </li>
         ))}
       </ul>
+      {showModal ? (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <div className="modal-card">
+            <h2 className="card-title">Add resource</h2>
+            <div className="form-grid" style={{ marginTop: "1rem" }}>
+              <label className="field field-full">
+                Resource title
+                <input value={title} onChange={(e) => setTitle(e.target.value)} />
+              </label>
+              <label className="field field-full">
+                URL
+                <input value={url} onChange={(e) => setUrl(e.target.value)} />
+              </label>
+              <label className="field field-full">
+                Description (WYSIWYG)
+                <RichTextEditor
+                  value={description}
+                  onChange={setDescription}
+                  minHeight={120}
+                />
+              </label>
+              <div className="field-full modal-actions">
+                <button className="button primary" type="button" onClick={submit}>
+                  Save resource
+                </button>
+                <button className="button ghost" type="button" onClick={() => setShowModal(false)}>
+                  Cancel
+                </button>
+                {msg ? <span className="helper-text">{msg}</span> : null}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

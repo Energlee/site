@@ -1,32 +1,73 @@
 import { projectUpdates } from "@/lib/db/schema";
 import type { InferSelectModel } from "drizzle-orm";
+import { Flag, Trophy } from "lucide-react";
 
 export type UpdateRow = InferSelectModel<typeof projectUpdates>;
 
-export default function TimelineCard({ updates }: { updates: UpdateRow[] }) {
-  const milestones = updates.filter((u) => u.kind === "milestone");
-  const progress = updates.filter((u) => u.kind !== "milestone");
+export default function TimelineCard({
+  updates,
+  startPeriod,
+  endPeriod,
+}: {
+  updates: UpdateRow[];
+  startPeriod?: string | null;
+  endPeriod?: string | null;
+}) {
+  const sorted = [...updates].sort((a, b) => {
+    if (a.eventDate && b.eventDate) {
+      return b.eventDate.localeCompare(a.eventDate);
+    }
+    return b.createdAt - a.createdAt;
+  });
+  const milestoneColor = "#f28b43";
+  const progressColor = "#5aa0ff";
   return (
-    <div className="info-card">
-      <h2 className="card-title">Timeline</h2>
-      <p className="detail-label">Milestones</p>
-      <ul className="review-list">
-        {milestones.map((u) => (
-          <li key={u.id}>
-            {u.title} {u.eventDate ? `(${u.eventDate})` : ""}
-          </li>
-        ))}
-      </ul>
-      <p className="detail-label" style={{ marginTop: "0.8rem" }}>
-        Progress
-      </p>
-      <ul className="review-list">
-        {progress.map((u) => (
-          <li key={u.id}>
-            {u.title} {u.eventDate ? `(${u.eventDate})` : ""}
-          </li>
-        ))}
-      </ul>
+    <div className="timeline">
+      <div className="timeline-rail" aria-hidden="true" />
+      {endPeriod ? (
+        <div className="timeline-edge">
+          <div className="timeline-dot" />
+          <p className="timeline-edge-label">Projected end: {endPeriod}</p>
+        </div>
+      ) : null}
+      {sorted.map((u, index) => (
+        <div
+          key={u.id}
+          className={`timeline-item ${index % 2 === 0 ? "left" : "right"}`}
+        >
+          <div className="timeline-content">
+            <div
+              className="timeline-icon"
+              style={{
+                background: u.kind === "milestone" ? milestoneColor : progressColor,
+              }}
+            >
+              {u.kind === "milestone" ? (
+                <Trophy aria-hidden="true" />
+              ) : (
+                <Flag aria-hidden="true" />
+              )}
+            </div>
+            <div className="timeline-text">
+              <p className="timeline-date">
+                {u.eventDate ?? "Update"}
+                {u.kind === "milestone" ? " · Milestone" : " · Progress"}
+              </p>
+              <h3 className="timeline-title">{u.title}</h3>
+              {u.body ? <p className="timeline-body">{u.body}</p> : null}
+            </div>
+          </div>
+        </div>
+      ))}
+      {sorted.length === 0 ? (
+        <p className="helper-text">No timeline updates yet.</p>
+      ) : null}
+      {startPeriod ? (
+        <div className="timeline-edge">
+          <div className="timeline-dot" />
+          <p className="timeline-edge-label">Projected start: {startPeriod}</p>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -24,6 +24,7 @@ type MapKitGlobal = {
   CoordinateRegion: new (center: { latitude: number; longitude: number }, span: unknown) => unknown;
   CoordinateSpan: new (lat: number, lng: number) => unknown;
   MarkerAnnotation: new (coord: { latitude: number; longitude: number }, opts?: Record<string, unknown>) => unknown;
+  Style?: new (options: Record<string, unknown>) => unknown;
   CircleOverlay?: new (coord: { latitude: number; longitude: number }, radius: number, opts?: Record<string, unknown>) => unknown;
 };
 
@@ -137,12 +138,15 @@ export default function ProjectMap({
         if (p.serviceRadiusKm) {
           const radiusMeters = p.serviceRadiusKm * 1000;
           if (mapkit.CircleOverlay) {
-            const circle = new mapkit.CircleOverlay(coord, radiusMeters, {
-              style: {
+            const style =
+              mapkit.Style &&
+              new mapkit.Style({
                 fillColor: "rgba(243,91,46,0.15)",
                 strokeColor: "rgba(243,91,46,0.6)",
                 lineWidth: 2,
-              },
+              });
+            const circle = new mapkit.CircleOverlay(coord, radiusMeters, {
+              style: style ?? undefined,
             });
             map.addOverlay?.(circle);
           }

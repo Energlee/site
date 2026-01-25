@@ -45,11 +45,6 @@ export default function QASection({
   };
 
 
-  const upvote = async (id: number) => {
-    await fetch(`/api/questions/${id}/upvote`, { method: "POST" });
-    await load();
-  };
-
   return (
     <div className="info-card">
       <h2 className="card-title">Q&A</h2>
@@ -79,15 +74,6 @@ export default function QASection({
             questions={questions.filter((q) => q.category === bucket)}
             canAnswer={canAnswer}
           />
-          <div className="pill-row" style={{ marginTop: "0.6rem" }}>
-            {questions
-              .filter((q) => q.category === bucket)
-              .map((q) => (
-                <button className="status-pill" key={q.id} onClick={() => upvote(q.id)}>
-                  Upvote
-                </button>
-              ))}
-          </div>
         </div>
       ))}
     </div>

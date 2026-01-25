@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth0 } from "@/lib/auth0";
 import { getProfileBySub } from "@/lib/onboarding";
+import { dashboardPathForRole } from "@/lib/routes";
 import OnboardingFlow from "@/components/onboarding/OnboardingFlow";
 
 export default async function OnboardingPage() {
@@ -14,7 +15,7 @@ export default async function OnboardingPage() {
   const profile = await getProfileBySub(user.sub);
 
   if (profile) {
-    redirect("/dashboard");
+    redirect(dashboardPathForRole(profile.role));
   }
 
   return (

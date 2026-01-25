@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import ProjectMap from "./ProjectMap";
 import TimelineCard from "./TimelineCard";
 import ProjectEditor from "./ProjectEditor";
@@ -24,7 +24,23 @@ export default function ProjectTabsClient({
   profileCoords?: { lat?: number | null; lng?: number | null };
 }) {
   const [tab, setTab] = useState("summary");
-  const canAnswer = role === "developer" || role === "organization";
+  const [updateList, setUpdateList] = useState(updates);
+  const [showUpdateModal, setShowUpdateModal] = useState(false);
+  const [polls, setPolls] = useState<Array<{ id: number; question: string; type: string; optionsJson?: string | null; active?: boolean }>>([]);
+  const [showPollModal, setShowPollModal] = useState(false);
+  const [showProjectEditor, setShowProjectEditor] = useState(false);
+  const canAnswer = role === "developer";
+
+  const loadPolls = useCallback(async () => {
+    const res = await fetch(`/api/polls?projectId=${project.id}`);
+    if (!res.ok) return;
+    const data = (await res.json()) as { polls?: typeof polls };
+    setPolls(data.polls || []);
+  }, [project.id]);
+
+  useEffect(() => {
+    loadPolls();
+  }, [loadPolls]);
 
   const covered = useMemo(() => {
     if (!profileCoords?.lat || !profileCoords?.lng) return null;
@@ -71,9 +87,23 @@ export default function ProjectTabsClient({
             centerLat={profileCoords?.lat ?? project.serviceLat}
             centerLng={profileCoords?.lng ?? project.serviceLng}
           />
-          <div className="info-card">
+          <div className="info-card summary-card">
             <h2 className="card-title">Summary</h2>
-            <div className="body-text" dangerouslySetInnerHTML={{ __html: project.summary ?? "No summary yet." }} />
+            {role === "developer" ? (
+              <div style={{ marginTop: "1.2rem" }}>
+                <button
+                  className="button primary"
+                  type="button"
+                  onClick={() => setShowProjectEditor(true)}
+                >
+                  Edit project
+                </button>
+              </div>
+            ) : null}
+            <div
+              className="body-text"
+              dangerouslySetInnerHTML={{ __html: project.summary ?? "No summary yet." }}
+            />
             {covered !== null ? (
               <p className="status-pill" style={{ marginTop: "0.8rem" }}>
                 {covered ? "You are within the service area" : "Outside service area"}
@@ -87,7 +117,9 @@ export default function ProjectTabsClient({
               <li>Type: {project.type ?? "n/a"}</li>
               <li>Capacity: {project.capacityMw ?? "n/a"} MW</li>
               <li>Homes powered: {project.homesPowered ?? "n/a"}</li>
-              <li>Timeline: {project.startPeriod ?? "n/a"} → {project.endPeriod ?? "n/a"}</li>
+              <li>
+                Timeline: {project.startPeriod ?? "n/a"} → {project.endPeriod ?? "n/a"}
+              </li>
             </ul>
           </div>
         </div>
@@ -98,27 +130,97 @@ export default function ProjectTabsClient({
       {tab === "polls" ? (
         <div>
           {role === "developer" ? (
-            <CreatePollForm projectId={project.id} defaultScope="project" />
+            <div className="timeline-header">
+              <h2 className="card-title">Polling</h2>
+              <button
+                className="button primary"
+                type="button"
+                onClick={() => setShowPollModal(true)}
+              >
+                Add poll
+              </button>
+            </div>
+          ) : (
+            <h2 className="card-title">Polling</h2>
+          )}
+          <PollsPanel
+            projectId={project.id}
+            polls={polls}
+            onPollsChange={setPolls}
+            canVote={role !== "developer"}
+          />
+          {showPollModal ? (
+            <div className="modal-backdrop" role="dialog" aria-modal="true">
+              <div className="modal-card">
+                <CreatePollForm
+                  projectId={project.id}
+                  defaultScope="project"
+                  onCreated={(poll) => setPolls((prev) => [poll, ...prev])}
+                  onClose={() => setShowPollModal(false)}
+                />
+              </div>
+            </div>
           ) : null}
-          <PollsPanel projectId={project.id} />
         </div>
       ) : null}
 
       {tab === "timeline" ? (
         <div>
-          {role === "developer" ? <CreateUpdateForm projectId={project.id} /> : null}
-          <TimelineCard updates={updates} />
+          {role === "developer" ? (
+            <div className="timeline-header">
+              <h2 className="card-title">Timeline</h2>
+              <button
+                className="button primary"
+                type="button"
+                onClick={() => setShowUpdateModal(true)}
+              >
+                Add milestone
+              </button>
+            </div>
+          ) : (
+            <h2 className="card-title">Timeline</h2>
+          )}
+          <TimelineCard
+            updates={updateList}
+            startPeriod={project.startPeriod}
+            endPeriod={project.endPeriod}
+          />
+          {showUpdateModal ? (
+            <div className="modal-backdrop" role="dialog" aria-modal="true">
+              <div className="modal-card">
+                <CreateUpdateForm
+                  projectId={project.id}
+                  initialKind="milestone"
+                  onCreated={(update) =>
+                    setUpdateList((prev) => [update, ...prev])
+                  }
+                  onClose={() => setShowUpdateModal(false)}
+                />
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
       {tab === "info" ? (
         <div>
-          {role === "developer" ? <ProjectEditor projectId={project.id} /> : null}
           <ProjectResources projectId={project.id} canEdit={role === "developer"} />
         </div>
       ) : null}
 
       {tab === "org" ? <OrganizationTab projectId={project.id} /> : null}
+
+      {showProjectEditor ? (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <div className="modal-card" style={{ maxHeight: "85vh", overflowY: "auto" }}>
+            <ProjectEditor
+              projectId={project.id}
+              variant="plain"
+              onClose={() => setShowProjectEditor(false)}
+            />
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

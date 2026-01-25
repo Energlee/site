@@ -9,11 +9,6 @@ const roles: Array<{
   description: string;
 }> = [
   {
-    id: "developer",
-    title: "Energy Developer",
-    description: "Share your projects and connect with communities.",
-  },
-  {
     id: "community",
     title: "Community Member",
     description: "Bring local perspectives to clean energy planning.",
@@ -22,6 +17,11 @@ const roles: Array<{
     id: "organization",
     title: "Community Organization",
     description: "Represent HOAs, councils, and community groups.",
+  },
+  {
+    id: "developer",
+    title: "Energy Developer",
+    description: "Share your projects and connect with communities.",
   },
 ];
 
@@ -32,7 +32,7 @@ type RoleSelectProps = {
 
 export default function RoleSelect({ selected, onSelect }: RoleSelectProps) {
   return (
-    <div className="role-grid">
+    <div className="role-grid mt-2">
       {roles.map((role) => (
         <motion.button
           key={role.id}

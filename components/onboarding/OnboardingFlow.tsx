@@ -2,12 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { useRouter } from "next/navigation";
 import type { OnboardingFormState, OnboardingRole } from "./types";
 import LogoutButton from "@/components/LogoutButton";
 import RoleSelect from "./RoleSelect";
 import OrganizationForm from "./OrganizationForm";
 import CommunityForm from "./CommunityForm";
 import DeveloperForm from "./DeveloperForm";
+import { dashboardPathForRole } from "@/lib/routes";
 
 type OnboardingFlowProps = {
   user: { name: string; email: string };
@@ -36,6 +38,7 @@ const defaultState: OnboardingFormState = {
 };
 
 export default function OnboardingFlow({ user }: OnboardingFlowProps) {
+  const router = useRouter();
   const [form, setForm] = useState<OnboardingFormState>(defaultState);
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -130,7 +133,7 @@ export default function OnboardingFlow({ user }: OnboardingFlowProps) {
         throw new Error("Unable to save onboarding details.");
       }
 
-      window.location.href = "/dashboard";
+      router.push(dashboardPathForRole(role));
     } catch (err) {
       setError("We could not save your onboarding details. Try again.");
       console.error(err);

@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth0 } from "@/lib/auth0";
 import { getDb } from "@/lib/db";
 import { getProfileBySub } from "@/lib/onboarding";
+import { dashboardPathForRole } from "@/lib/routes";
 import { projects, projectUpdates } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import ProjectTabs from "@/components/dashboard/ProjectTabs";
@@ -26,7 +28,7 @@ export default async function ProjectPage({
     .from(projects)
     .where(eq(projects.id, Number(id)));
 
-  if (!project) redirect("/dashboard");
+  if (!project) redirect(dashboardPathForRole(profile.role));
 
   const updates = await db
     .select()
@@ -36,6 +38,11 @@ export default async function ProjectPage({
   return (
     <div className="page-shell">
       <div className="glass-panel dashboard-panel">
+        <div style={{ marginBottom: "1.5rem" }}>
+          <Link className="button ghost" href={dashboardPathForRole(profile.role)}>
+            ← Back to dashboard
+          </Link>
+        </div>
         <ProjectTabs
           project={project}
           updates={updates}
