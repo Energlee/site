@@ -20,6 +20,9 @@ export type ProfilePayload = {
   communityZip?: string | null;
   communityLat?: number | null;
   communityLng?: number | null;
+  communityInterestsJson?: string | null;
+  communityActionPlanJson?: string | null;
+  communityActionPlanUpdatedAt?: Date | null;
   devCompanyName?: string | null;
   devCompanyUrl?: string | null;
   devDescription?: string | null;

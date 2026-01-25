@@ -13,6 +13,7 @@ export type OnboardingFormState = {
   communityZip: string;
   communityLat: number | null;
   communityLng: number | null;
+  communityInterests: string[];
   devCompanyName: string;
   devCompanyUrl: string;
   devDescription: string;

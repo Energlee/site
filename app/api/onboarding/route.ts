@@ -51,6 +51,11 @@ export async function POST(request: Request) {
       typeof body.communityZip === "string" ? body.communityZip : null,
     communityLat: typeof body.communityLat === "number" ? body.communityLat : null,
     communityLng: typeof body.communityLng === "number" ? body.communityLng : null,
+    communityInterestsJson: Array.isArray(body.communityInterests)
+      ? JSON.stringify(
+          body.communityInterests.filter((interest) => typeof interest === "string")
+        )
+      : null,
     devCompanyName:
       typeof body.devCompanyName === "string" ? body.devCompanyName : null,
     devCompanyUrl:

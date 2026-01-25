@@ -43,7 +43,10 @@ export default async function MemberDashboardPage() {
         <div className="info-card">
           <h2 className="card-title">Projects</h2>
           <ul className="review-list">
-            {userProjects.map((p) => (
+          {userProjects.length === 0 ? (
+            <li>No projects found.</li>
+          ) : (
+            userProjects.map((p) => (
               <li key={p.id} style={{ display: "flex", justifyContent: "space-between" }}>
                 <span>
                   <strong>{p.name}</strong> · {p.status} · {p.type ?? "n/a"}
@@ -52,7 +55,7 @@ export default async function MemberDashboardPage() {
                   Open
                 </Link>
               </li>
-            ))}
+            )))}
           </ul>
         </div>
 

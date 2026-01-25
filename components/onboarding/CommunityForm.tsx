@@ -8,7 +8,30 @@ type CommunityFormProps = {
   onChange: (patch: Partial<OnboardingFormState>) => void;
 };
 
+const interestOptions = [
+  "Local renewable projects",
+  "Saving money",
+  "Local policy & advocacy",
+  "Sustainability tips",
+  "EV charging",
+  "Home electrification",
+  "Community rebates",
+  "Grid reliability",
+  "Air quality",
+  "Green jobs",
+];
+
 export default function CommunityForm({ form, onChange }: CommunityFormProps) {
+  const toggleInterest = (interest: string) => {
+    const current = new Set(form.communityInterests);
+    if (current.has(interest)) {
+      current.delete(interest);
+    } else {
+      current.add(interest);
+    }
+    onChange({ communityInterests: Array.from(current) });
+  };
+
   return (
     <div className="form-grid">
       <label className="field">
@@ -44,6 +67,26 @@ export default function CommunityForm({ form, onChange }: CommunityFormProps) {
             })
           }
         />
+      </div>
+      <div className="field-full">
+        <div className="field">
+          <span>What are you most interested in?</span>
+          <div className="pill-row" style={{ marginTop: "0.6rem" }}>
+            {interestOptions.map((interest) => {
+              const selected = form.communityInterests.includes(interest);
+              return (
+                <button
+                  key={interest}
+                  type="button"
+                  className={`status-pill ${selected ? "active" : ""}`}
+                  onClick={() => toggleInterest(interest)}
+                >
+                  {interest}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </div>
   );

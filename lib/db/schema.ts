@@ -24,6 +24,11 @@ export const profiles = sqliteTable("profiles", {
   communityZip: text("community_zip"),
   communityLat: real("community_lat"),
   communityLng: real("community_lng"),
+  communityInterestsJson: text("community_interests_json"),
+  communityActionPlanJson: text("community_action_plan_json"),
+  communityActionPlanUpdatedAt: integer("community_action_plan_updated_at", {
+    mode: "timestamp_ms",
+  }),
 
   devCompanyName: text("dev_company_name"),
   devCompanyUrl: text("dev_company_url"),

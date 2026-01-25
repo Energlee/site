@@ -28,6 +28,7 @@ const defaultState: OnboardingFormState = {
   communityZip: "",
   communityLat: null,
   communityLng: null,
+  communityInterests: [],
   devCompanyName: "",
   devCompanyUrl: "",
   devDescription: "",
@@ -119,6 +120,7 @@ export default function OnboardingFlow({ user }: OnboardingFlowProps) {
           communityZip: form.communityZip,
           communityLat: form.communityLat,
           communityLng: form.communityLng,
+          communityInterests: form.communityInterests,
           devCompanyName: form.devCompanyName,
           devCompanyUrl: form.devCompanyUrl,
           devDescription: form.devDescription,
@@ -209,6 +211,12 @@ export default function OnboardingFlow({ user }: OnboardingFlowProps) {
                   <ul className="review-list">
                     <li>{form.communityAddress}</li>
                     <li>{form.communityZip}</li>
+                    <li>
+                      Interests:{" "}
+                      {form.communityInterests.length
+                        ? form.communityInterests.join(", ")
+                        : "None selected"}
+                    </li>
                   </ul>
                 ) : null}
                 {role === "developer" ? (

@@ -12,6 +12,7 @@ export default function ProjectChat({ projectId }: { projectId: number }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
+  const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const threadRef = useRef<HTMLDivElement | null>(null);
 
@@ -28,6 +29,7 @@ export default function ProjectChat({ projectId }: { projectId: number }) {
     if (!content || loading) return;
     setError(null);
     setDraft("");
+    setStreaming(false);
     const nextMessages: ChatMessage[] = [...messages, { role: "user", content }];
     setMessages(nextMessages);
     setLoading(true);
@@ -61,6 +63,7 @@ export default function ProjectChat({ projectId }: { projectId: number }) {
         if (done) break;
         const chunk = decoder.decode(value, { stream: true });
         if (!chunk) continue;
+        if (!streaming) setStreaming(true);
         setMessages((prev) => {
           const updated = [...prev];
           const last = updated[updated.length - 1];
@@ -79,6 +82,7 @@ export default function ProjectChat({ projectId }: { projectId: number }) {
       setError("Unable to get a response right now.");
     } finally {
       setLoading(false);
+      setStreaming(false);
     }
   };
 
@@ -108,7 +112,7 @@ export default function ProjectChat({ projectId }: { projectId: number }) {
             <p className="project-chat-body">{message.content}</p>
           </div>
         ))}
-        {loading ? (
+        {loading && !streaming ? (
           <div className="project-chat-message assistant">
             <p className="project-chat-meta">Project assistant</p>
             <p className="project-chat-body">Thinking...</p>
