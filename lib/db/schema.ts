@@ -186,6 +186,9 @@ export const projectResources = sqliteTable("project_resources", {
   starred: integer("starred", { mode: "boolean" }).notNull().default(false),
   starReason: text("star_reason"),
   description: text("description"),
+  resourceHash: text("resource_hash"),
+  solanaTxSignature: text("solana_tx_signature"),
+  solanaCluster: text("solana_cluster"),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
     .default(sql`(unixepoch() * 1000)`),

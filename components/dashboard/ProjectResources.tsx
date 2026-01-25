@@ -19,6 +19,9 @@ export default function ProjectResources({
       category?: string | null;
       starred?: boolean | null;
       starReason?: string | null;
+      resourceHash?: string | null;
+      solanaTxSignature?: string | null;
+      solanaCluster?: string | null;
       createdAt?: string | number | null;
     }>
   >([]);
@@ -49,6 +52,9 @@ export default function ProjectResources({
         url: string;
         description?: string | null;
         category?: string | null;
+        resourceHash?: string | null;
+        solanaTxSignature?: string | null;
+        solanaCluster?: string | null;
         createdAt?: string | number | null;
       }>;
     };
@@ -118,6 +124,12 @@ export default function ProjectResources({
     return bDate - aDate;
   });
 
+  const explorerUrl = (signature: string, cluster?: string | null) => {
+    const base = `https://explorer.solana.com/tx/${signature}`;
+    if (!cluster || cluster === "mainnet-beta") return base;
+    return `${base}?cluster=${cluster}`;
+  };
+
   return (
     <div className="info-card">
       <div className="flex justify-between items-center">
@@ -159,6 +171,17 @@ export default function ProjectResources({
             </div>
             {r.description ? (
               <div className="body-text" dangerouslySetInnerHTML={{ __html: r.description }} />
+            ) : null}
+            {r.solanaTxSignature ? (
+              <div className="resource-verify">
+                <span className="status-pill">Verified on Solana</span>
+                <a href={explorerUrl(r.solanaTxSignature, r.solanaCluster)}>
+                  View transaction
+                </a>
+              </div>
+            ) : null}
+            {r.resourceHash ? (
+              <p className="helper-text resource-hash">Hash {r.resourceHash}</p>
             ) : null}
             {r.starred && r.starReason ? (
               <p className="resource-star-reason">{r.starReason}</p>

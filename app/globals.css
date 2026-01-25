@@ -1058,6 +1058,25 @@ body::after {
   text-decoration: underline;
 }
 
+.resource-verify {
+  margin-top: 0.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.resource-verify a {
+  font-size: 0.9rem;
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.resource-hash {
+  margin-top: 0.35rem;
+  word-break: break-all;
+}
+
 .resource-date {
   margin-top: 0.4rem;
 }

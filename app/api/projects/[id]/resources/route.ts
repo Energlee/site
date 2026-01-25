@@ -1,8 +1,69 @@
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
+import {
+  Connection,
+  Keypair,
+  PublicKey,
+  Transaction,
+  TransactionInstruction,
+  clusterApiUrl,
+} from "@solana/web3.js";
 import { projectResources } from "@/lib/db/schema";
 import { getDb } from "@/lib/db";
 import { requireProfile, assertRole } from "@/lib/authz";
+
+const MEMO_PROGRAM_ID = new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
+
+const sha256Hex = async (value: string) => {
+  const data = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+};
+
+const loadPayerKey = () => {
+  const raw = process.env.SOLANA_PAYER_PRIVATE_KEY;
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return null;
+    return Uint8Array.from(parsed);
+  } catch {
+    return null;
+  }
+};
+
+const resolveCluster = () => {
+  const cluster = (process.env.SOLANA_CLUSTER ?? "devnet").trim();
+  if (cluster === "mainnet-beta" || cluster === "testnet" || cluster === "devnet") {
+    return cluster;
+  }
+  return "devnet";
+};
+
+const resolveRpcUrl = (cluster: "devnet" | "testnet" | "mainnet-beta") => {
+  return process.env.SOLANA_RPC_URL ?? clusterApiUrl(cluster);
+};
+
+const anchorResourceHash = async (hash: string) => {
+  const secret = loadPayerKey();
+  if (!secret) return null;
+  const cluster = resolveCluster();
+  const connection = new Connection(resolveRpcUrl(cluster), "confirmed");
+  const payer = Keypair.fromSecretKey(secret);
+  const instruction = new TransactionInstruction({
+    keys: [],
+    programId: MEMO_PROGRAM_ID,
+    data: Buffer.from(hash, "utf8"),
+  });
+  const tx = new Transaction().add(instruction);
+  const signature = await connection.sendTransaction(tx, [payer], {
+    preflightCommitment: "confirmed",
+  });
+  await connection.confirmTransaction(signature, "confirmed");
+  return { signature, cluster };
+};
 
 export async function GET(
   _request: Request,
@@ -28,17 +89,45 @@ export async function POST(
   if (forbid) return forbid;
 
   const body = (await request.json()) as Record<string, unknown>;
+  const createdAt = new Date();
+  const resourcePayload = {
+    projectId: Number(id),
+    title: (body.title as string) ?? "Resource",
+    url: (body.url as string) ?? "",
+    category: (body.category as string) || null,
+    description: (body.description as string) || null,
+    createdAt: createdAt.getTime(),
+  };
+  const resourceHash = await sha256Hex(JSON.stringify(resourcePayload));
+  let solanaTxSignature: string | null = null;
+  let solanaCluster: string | null = null;
+
+  try {
+    const anchored = await anchorResourceHash(resourceHash);
+    if (anchored) {
+      solanaTxSignature = anchored.signature;
+      solanaCluster = anchored.cluster;
+    }
+  } catch {
+    solanaTxSignature = null;
+    solanaCluster = null;
+  }
+
   const db = await getDb();
   const [resource] = await db
     .insert(projectResources)
     .values({
       projectId: Number(id),
-      title: (body.title as string) ?? "Resource",
-      url: (body.url as string) ?? "",
-      category: (body.category as string) || null,
+      title: resourcePayload.title,
+      url: resourcePayload.url,
+      category: resourcePayload.category,
       starred: Boolean(body.starred),
       starReason: (body.starReason as string) || null,
-      description: (body.description as string) || null,
+      description: resourcePayload.description,
+      resourceHash,
+      solanaTxSignature,
+      solanaCluster,
+      createdAt,
     })
     .returning();
   return NextResponse.json({ resource });
