@@ -1549,6 +1549,12 @@ body::after {
   align-items: center;
 }
 
+.project-chat-speak-row {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 0.5rem;
+}
+
 .project-chat-input label {
   font-size: 0.85rem;
   color: var(--muted);

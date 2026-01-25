@@ -15,6 +15,8 @@ export default function ProjectChat({ projectId }: { projectId: number }) {
   const [loading, setLoading] = useState(false);
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [ttsError, setTtsError] = useState<string | null>(null);
+  const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
   const threadRef = useRef<HTMLDivElement | null>(null);
   const {
     isRecording,
@@ -104,6 +106,56 @@ export default function ProjectChat({ projectId }: { projectId: number }) {
     }
   };
 
+  const speak = async (text: string, index: number) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    if (speakingIndex !== null) return;
+    setTtsError(null);
+    setSpeakingIndex(index);
+
+    try {
+      const res = await fetch("/api/text-to-speech", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: trimmed }),
+      });
+
+      if (!res.ok) {
+        const data = (await res.json()) as { error?: string };
+        setTtsError(data.error ?? "Unable to play audio right now.");
+        return;
+      }
+
+      if (!res.body) {
+        setTtsError("No audio stream available.");
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const chunks: BlobPart[] = [];
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (value) {
+          chunks.push(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength));
+        }
+      }
+      const blob = new Blob(chunks, { type: "audio/mpeg" });
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audio.onended = () => URL.revokeObjectURL(url);
+      audio.onerror = () => {
+        URL.revokeObjectURL(url);
+        setTtsError("Unable to play audio right now.");
+      };
+      await audio.play();
+    } catch {
+      setTtsError("Unable to play audio right now.");
+    } finally {
+      setSpeakingIndex(null);
+    }
+  };
+
   return (
     <div className="info-card project-chat">
       <div className="project-chat-header">
@@ -128,6 +180,18 @@ export default function ProjectChat({ projectId }: { projectId: number }) {
               {message.role === "user" ? "You" : "Project assistant"}
             </p>
             <p className="project-chat-body">{message.content}</p>
+            {message.role === "assistant" ? (
+              <div className="project-chat-speak-row">
+                <button
+                  className="button ghost"
+                  type="button"
+                  onClick={() => speak(message.content, index)}
+                  disabled={speakingIndex === index}
+                >
+                  {speakingIndex === index ? "Speaking..." : "Speak"}
+                </button>
+              </div>
+            ) : null}
           </div>
         ))}
         {loading && !streaming ? (
@@ -165,6 +229,7 @@ export default function ProjectChat({ projectId }: { projectId: number }) {
       </form>
       {error ? <p className="project-chat-error">{error}</p> : null}
       {speechError ? <p className="project-chat-error">{speechError}</p> : null}
+      {ttsError ? <p className="project-chat-error">{ttsError}</p> : null}
     </div>
   );
 }
