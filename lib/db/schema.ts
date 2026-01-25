@@ -140,6 +140,18 @@ export const answers = sqliteTable("answers", {
     .default(sql`(unixepoch() * 1000)`),
 });
 
+export const questionSummaries = sqliteTable("question_summaries", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  projectId: integer("project_id").notNull(),
+  summaryJson: text("summary_json").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+});
+
 export const chatRooms = sqliteTable("chat_rooms", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   orgSub: text("org_sub"),

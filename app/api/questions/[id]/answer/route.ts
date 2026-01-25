@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
-import { answers } from "@/lib/db/schema";
+import { answers, questionSummaries, questions } from "@/lib/db/schema";
 import { getDb } from "@/lib/db";
 import { requireProfile, assertRole } from "@/lib/authz";
 
@@ -36,5 +36,14 @@ export async function POST(
 
   const db = await getDb();
   const [answer] = await db.insert(answers).values(insert).returning();
+  const [question] = await db
+    .select({ projectId: questions.projectId })
+    .from(questions)
+    .where(eq(questions.id, Number(id)));
+  if (question?.projectId) {
+    await db
+      .delete(questionSummaries)
+      .where(eq(questionSummaries.projectId, question.projectId));
+  }
   return NextResponse.json({ answer });
 }

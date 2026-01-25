@@ -19,10 +19,12 @@ export default function QAAccordion({
   questions,
   canAnswer,
   onUpvote,
+  onAnswerPosted,
 }: {
   questions: Question[];
   canAnswer?: boolean;
   onUpvote?: (id: number) => Promise<void> | void;
+  onAnswerPosted?: () => void;
 }) {
   const [answers, setAnswers] = useState<Record<number, Answer[]>>({});
   const [drafts, setDrafts] = useState<Record<number, string>>({});
@@ -48,6 +50,7 @@ export default function QAAccordion({
     });
     setDrafts((prev) => ({ ...prev, [id]: "" }));
     await loadAnswers(id);
+    onAnswerPosted?.();
   };
 
   const formatDateTime = (timestamp: number) =>

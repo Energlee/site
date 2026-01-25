@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ListEnd } from "lucide-react";
 import QAAccordion from "@/components/dashboard/QAAccordion";
 
 type Question = {
@@ -17,6 +18,11 @@ type Question = {
 type Category = {
   id?: number;
   name: string;
+};
+
+type QASummary = {
+  overall_summary: string;
+  category_summaries: Array<{ category: string; summary: string }>;
 };
 
 const defaultCategoryNames = ["Environmental", "Aesthetic", "Economic", "Other"];
@@ -36,6 +42,10 @@ export default function QASection({
   const [newCategoryName, setNewCategoryName] = useState("");
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(false);
+  const [summary, setSummary] = useState<QASummary | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+  const [summaryModalOpen, setSummaryModalOpen] = useState(false);
 
   const load = useCallback(async () => {
     const [questionRes, categoryRes] = await Promise.all([
@@ -54,9 +64,18 @@ export default function QASection({
     }
   }, [projectId]);
 
+  const loadSummary = useCallback(async () => {
+    const res = await fetch(`/api/questions/summary?projectId=${projectId}`);
+    if (!res.ok) return;
+    const data = (await res.json()) as { summary?: QASummary | null };
+    setSummary(data.summary ?? null);
+    setSummaryError(null);
+  }, [projectId]);
+
   useEffect(() => {
     load();
-  }, [load]);
+    loadSummary();
+  }, [load, loadSummary]);
 
   const submitQuestion = async (categoryName: string) => {
     const draft = newQuestionByCategory[categoryName]?.trim();
@@ -119,27 +138,94 @@ export default function QASection({
     setOpenCategories((prev) => ({ ...prev, [name]: !prev[name] }));
   };
 
+  const generateSummary = async () => {
+    setSummaryLoading(true);
+    setSummaryError(null);
+    const res = await fetch("/api/questions/summary", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ projectId }),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { summary?: QASummary | null };
+      setSummary(data.summary ?? null);
+    } else {
+      const data = (await res.json()) as { error?: string };
+      setSummaryError(data.error ?? "Unable to generate summary.");
+    }
+    setSummaryLoading(false);
+  };
+
   return (
     <div className="info-card">
       <div className="qa-header">
         <h2 className="card-title">Q&A</h2>
-        {canAnswer ? (
-          <div className="qa-category-add">
-            <input
-              value={newCategoryName}
-              onChange={(e) => setNewCategoryName(e.target.value)}
-              placeholder="Add question category"
-            />
-            <button
-              className="button primary"
-              disabled={!newCategoryName.trim() || loading}
-              onClick={submitCategory}
-            >
-              Add category
-            </button>
-          </div>
-        ) : null}
+        <div className="qa-header-actions">
+          <button
+            className="button ghost qa-summary-button"
+            type="button"
+            onClick={() => {
+              setSummaryModalOpen(true);
+              void generateSummary();
+            }}
+            disabled={summaryLoading}
+          >
+            <ListEnd size={16} aria-hidden="true" />
+            {summaryLoading ? "Summarizing..." : "Generate summary"}
+          </button>
+          {canAnswer ? (
+            <div className="qa-category-add">
+              <input
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                placeholder="Add question category"
+              />
+              <button
+                className="button primary"
+                disabled={!newCategoryName.trim() || loading}
+                onClick={submitCategory}
+              >
+                Add category
+              </button>
+            </div>
+          ) : null}
+        </div>
       </div>
+
+      {summaryModalOpen ? (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <div className="modal-card qa-summary-modal">
+            <div className="qa-summary-modal-header">
+              <h3 className="card-title">Q&A Summary</h3>
+              <button
+                className="button ghost"
+                type="button"
+                onClick={() => setSummaryModalOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+            {summaryLoading ? (
+              <p className="qa-summary-empty">Generating summary...</p>
+            ) : summary ? (
+              <div className="qa-summary-body">
+                <p className="qa-summary-overall">{summary.overall_summary}</p>
+                <div className="qa-summary-categories">
+                  {summary.category_summaries.map((item) => (
+                    <div key={item.category} className="qa-summary-category">
+                      <p className="qa-summary-category-name">{item.category}</p>
+                      <p className="qa-summary-category-text">{item.summary}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="qa-summary-empty">No summary yet.</p>
+            )}
+            {summaryError ? <p className="qa-summary-error">{summaryError}</p> : null}
+          </div>
+        </div>
+      ) : null}
 
       <div className="qa-categories">
         {categoryBuckets.map((category) => {
@@ -203,6 +289,10 @@ export default function QASection({
                   <QAAccordion
                     questions={sortedQuestions}
                     canAnswer={canAnswer}
+                    onAnswerPosted={() => {
+                      setSummary(null);
+                      setSummaryError(null);
+                    }}
                     onUpvote={async (id) => {
                       setLoading(true);
                       const res = await fetch(`/api/questions/${id}/upvote`, {
