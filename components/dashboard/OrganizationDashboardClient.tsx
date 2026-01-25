@@ -8,6 +8,7 @@ type Project = {
   name: string;
   status: string;
   type?: string | null;
+  developerName?: string | null;
 };
 
 type OrganizationDashboardClientProps = {
@@ -92,6 +93,7 @@ export default function OrganizationDashboardClient({
                 <p className="helper-text">
                   {project.status === "completed" ? "Completed" : "Active"} ·{" "}
                   {project.type ?? "n/a"}
+                  {project.developerName ? ` · Developer: ${project.developerName}` : ""}
                 </p>
               </div>
               <Link className="button ghost" href={`/projects/${project.id}`}>
@@ -120,6 +122,7 @@ export default function OrganizationDashboardClient({
                 <p className="helper-text">
                   {project.status === "completed" ? "Completed" : "Active"} ·{" "}
                   {project.type ?? "n/a"}
+                  {project.developerName ? ` · Developer: ${project.developerName}` : ""}
                 </p>
               </div>
               <button

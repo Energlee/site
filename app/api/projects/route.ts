@@ -1,12 +1,31 @@
 import { NextResponse } from "next/server";
-import { projects, questionCategories } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { profiles, projects, questionCategories } from "@/lib/db/schema";
 import { getDb } from "@/lib/db";
 import { requireProfile, assertRole } from "@/lib/authz";
 
 export async function GET() {
   const db = await getDb();
-  const rows = await db.select().from(projects);
-  return NextResponse.json({ projects: rows });
+  const rows = await db
+    .select({
+      id: projects.id,
+      name: projects.name,
+      status: projects.status,
+      type: projects.type,
+      developerDisplayName: profiles.displayName,
+      developerCompany: profiles.devCompanyName,
+    })
+    .from(projects)
+    .leftJoin(profiles, eq(projects.developerSub, profiles.auth0Sub));
+
+  const payload = rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    status: row.status,
+    type: row.type,
+    developerName: row.developerCompany || row.developerDisplayName || null,
+  }));
+  return NextResponse.json({ projects: payload });
 }
 
 export async function POST(request: Request) {
