@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import useSpeechToText from "./useSpeechToText";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -15,13 +16,30 @@ export default function CommunityEducationChat() {
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const threadRef = useRef<HTMLDivElement | null>(null);
+  const {
+    isRecording,
+    isTranscribing,
+    error: speechError,
+    startRecording,
+    stopRecording,
+  } = useSpeechToText({
+    onTranscript: (text) => {
+      setDraft((prev) => {
+        const trimmed = prev.trim();
+        return trimmed ? `${trimmed} ${text}` : text;
+      });
+    },
+  });
 
   useEffect(() => {
     if (!threadRef.current) return;
     threadRef.current.scrollTop = threadRef.current.scrollHeight;
   }, [messages]);
 
-  const canSend = useMemo(() => draft.trim().length > 0 && !loading, [draft, loading]);
+  const canSend = useMemo(
+    () => draft.trim().length > 0 && !loading && !isRecording && !isTranscribing,
+    [draft, loading, isRecording, isTranscribing]
+  );
 
   const send = async (event: FormEvent) => {
     event.preventDefault();
@@ -131,11 +149,22 @@ export default function CommunityEducationChat() {
             placeholder="Ask about savings, policies, or sustainability."
           />
         </div>
-        <button className="button primary" type="submit" disabled={!canSend}>
-          {loading ? "Sending..." : "Send"}
-        </button>
+        <div className="project-chat-actions">
+          <button
+            className="button ghost"
+            type="button"
+            onClick={isRecording ? stopRecording : startRecording}
+            disabled={loading || isTranscribing}
+          >
+            {isRecording ? "Stop recording" : isTranscribing ? "Transcribing..." : "Record"}
+          </button>
+          <button className="button primary" type="submit" disabled={!canSend}>
+            {loading ? "Sending..." : "Send"}
+          </button>
+        </div>
       </form>
       {error ? <p className="project-chat-error">{error}</p> : null}
+      {speechError ? <p className="project-chat-error">{speechError}</p> : null}
     </div>
   );
 }
