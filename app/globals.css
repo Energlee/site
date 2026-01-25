@@ -1045,17 +1045,23 @@ body::after {
   padding: 0.85rem 1rem;
   background: rgba(255, 255, 255, 0.8);
   position: relative;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .resource-link {
   margin-top: 0.35rem;
   font-size: 0.9rem;
   color: var(--muted);
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .resource-link a {
   color: var(--text);
   text-decoration: underline;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .resource-verify {
@@ -1097,6 +1103,10 @@ body::after {
   margin-top: 0.6rem;
   display: flex;
   justify-content: flex-end;
+}
+
+.info-card {
+  overflow: hidden;
 }
 
 .resource-toolbar label {
