@@ -1,13 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
-import { eq } from "drizzle-orm";
 import { auth0 } from "@/lib/auth0";
 import { getDb } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
 import { getProfileBySub } from "@/lib/onboarding";
 import { dashboardPathForRole } from "@/lib/routes";
-import CreatePollForm from "@/components/dashboard/CreatePollForm";
 import OrgPollModal from "@/components/dashboard/OrgPollModal";
 
 type ProjectRow = InferSelectModel<typeof projects>;
