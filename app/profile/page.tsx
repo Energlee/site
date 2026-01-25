@@ -6,8 +6,8 @@ import { dashboardPathForRole } from "@/lib/routes";
 import { getDb } from "@/lib/db";
 import { pollVotes, polls, projects, questions } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
-import ProfileDetails from "@/components/dashboard/ProfileDetails";
 import CommunityProfileTabs from "@/components/dashboard/CommunityProfileTabs";
+import OrgDevProfileSection from "@/components/dashboard/OrgDevProfileSection";
 
 export default async function ProfilePage({
   searchParams,
@@ -130,43 +130,33 @@ export default async function ProfilePage({
             ← Back to dashboard
           </Link>
         </div>
-        <div className="profile-page">
-          <div className="profile-hero">
-            <div className="profile-avatar">{profile.displayName?.[0] ?? "E"}</div>
-            <div className="profile-hero-content">
-              <h1 className="brand-title">{profile.displayName ?? "Energlee Member"}</h1>
-              <p className="helper-text">{profile.role} profile</p>
-            </div>
-          </div>
-          <ProfileDetails
-            name={profile.displayName ?? "Energlee Member"}
-            summary={profile.summary}
-            contact={profile.contact ?? profile.email ?? ""}
-            canEdit
-          />
-          <div className="profile-projects">
-            <h2 className="card-title">Projects</h2>
-            <ul className="review-list">
-              {sorted.map((project) => (
-                <li key={project.id} className="profile-project-row">
-                  <div>
-                    <strong>{project.name}</strong>
-                    <p className="helper-text">
-                      {project.status === "completed" ? "Completed" : "Active"} ·{" "}
-                      {project.type ?? "n/a"}
-                    </p>
-                  </div>
-                  <Link className="button ghost" href={`/projects/${project.id}`}>
-                    Open
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {sorted.length === 0 ? (
-              <p className="helper-text">No projects yet.</p>
-            ) : null}
-          </div>
-        </div>
+        <OrgDevProfileSection
+          role={profile.role as "organization" | "developer"}
+          profile={
+            profile.role === "organization"
+              ? {
+                  role: "organization",
+                  orgName: profile.orgName,
+                  orgScale: profile.orgScale,
+                  orgAddress: profile.orgAddress,
+                  orgZip: profile.orgZip,
+                  orgDescription: profile.orgDescription,
+                  orgLat: profile.orgLat,
+                  orgLng: profile.orgLng,
+                }
+              : {
+                  role: "developer",
+                  devCompanyName: profile.devCompanyName,
+                  devCompanyUrl: profile.devCompanyUrl,
+                  devDescription: profile.devDescription,
+                  devHqAddress: profile.devHqAddress,
+                  devHqZip: profile.devHqZip,
+                  devHqLat: profile.devHqLat,
+                  devHqLng: profile.devHqLng,
+                }
+          }
+          projects={sorted}
+        />
       </div>
     </div>
   );

@@ -36,6 +36,12 @@ export default async function PublicProfilePage({
     if (aCompleted !== bCompleted) return Number(aCompleted) - Number(bCompleted);
     return a.name.localeCompare(b.name);
   });
+  const profileName =
+    profile.role === "organization"
+      ? profile.orgName ?? "Organization"
+      : profile.role === "developer"
+      ? profile.devCompanyName ?? "Developer"
+      : profile.displayName ?? "Energlee Member";
 
   return (
     <div className="page-shell">
@@ -45,22 +51,90 @@ export default async function PublicProfilePage({
         </div>
         <div className="profile-page">
           <div className="profile-hero">
-            <div className="profile-avatar">{profile.displayName?.[0] ?? "E"}</div>
+            <div className="profile-avatar">{profileName[0] ?? "E"}</div>
             <div className="profile-hero-content">
-              <h1 className="brand-title">{profile.displayName ?? "Energlee Member"}</h1>
+              <h1 className="brand-title">{profileName}</h1>
               <p className="helper-text">{profile.role} profile</p>
             </div>
           </div>
           <div className="profile-details-card">
             <div className="profile-details-content">
-              <div className="profile-details-field">
-                <span className="profile-details-label">Summary</span>
-                <p>{profile.summary || "No summary yet."}</p>
-              </div>
-              <div className="profile-details-field">
-                <span className="profile-details-label">Contact</span>
-                <p>{profile.contact || profile.email || "No contact provided."}</p>
-              </div>
+              {profile.role === "community" ? (
+                <>
+                  <div className="profile-details-field">
+                    <span className="profile-details-label">Summary</span>
+                    <p>{profile.summary || "No summary yet."}</p>
+                  </div>
+                  <div className="profile-details-field">
+                    <span className="profile-details-label">Contact</span>
+                    <p>{profile.contact || profile.email || "No contact provided."}</p>
+                  </div>
+                </>
+              ) : profile.role === "organization" ? (
+                <>
+                  <div className="profile-details-field">
+                    <span className="profile-details-label">Organization name</span>
+                    <p>{profile.orgName || "Not provided"}</p>
+                  </div>
+                  <div className="profile-details-field">
+                    <span className="profile-details-label">Organization scale</span>
+                    <p>{profile.orgScale || "Not provided"}</p>
+                  </div>
+                  <div className="profile-details-field">
+                    <span className="profile-details-label">Organization address</span>
+                    <p>{profile.orgAddress || "Not provided"}</p>
+                  </div>
+                  <div className="profile-details-field">
+                    <span className="profile-details-label">Organization ZIP</span>
+                    <p>{profile.orgZip || "Not provided"}</p>
+                  </div>
+                  <div className="profile-details-field">
+                    <span className="profile-details-label">Organization description</span>
+                    <p>{profile.orgDescription || "Not provided"}</p>
+                  </div>
+                  <div className="profile-details-field">
+                    <span className="profile-details-label">Organization coordinates</span>
+                    <p>
+                      {typeof profile.orgLat === "number" &&
+                      typeof profile.orgLng === "number"
+                        ? `${profile.orgLat}, ${profile.orgLng}`
+                        : "Not provided"}
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="profile-details-field">
+                    <span className="profile-details-label">Company name</span>
+                    <p>{profile.devCompanyName || "Not provided"}</p>
+                  </div>
+                  <div className="profile-details-field">
+                    <span className="profile-details-label">Company website</span>
+                    <p>{profile.devCompanyUrl || "Not provided"}</p>
+                  </div>
+                  <div className="profile-details-field">
+                    <span className="profile-details-label">Company description</span>
+                    <p>{profile.devDescription || "Not provided"}</p>
+                  </div>
+                  <div className="profile-details-field">
+                    <span className="profile-details-label">HQ address</span>
+                    <p>{profile.devHqAddress || "Not provided"}</p>
+                  </div>
+                  <div className="profile-details-field">
+                    <span className="profile-details-label">HQ ZIP</span>
+                    <p>{profile.devHqZip || "Not provided"}</p>
+                  </div>
+                  <div className="profile-details-field">
+                    <span className="profile-details-label">HQ coordinates</span>
+                    <p>
+                      {typeof profile.devHqLat === "number" &&
+                      typeof profile.devHqLng === "number"
+                        ? `${profile.devHqLat}, ${profile.devHqLng}`
+                        : "Not provided"}
+                    </p>
+                  </div>
+                </>
+              )}
             </div>
           </div>
           <div className="profile-projects">
