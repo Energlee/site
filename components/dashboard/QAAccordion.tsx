@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 type Answer = { id: number; body: string; createdAt: number };
 
@@ -29,16 +29,19 @@ export default function QAAccordion({
   const [answers, setAnswers] = useState<Record<number, Answer[]>>({});
   const [drafts, setDrafts] = useState<Record<number, string>>({});
 
-  const loadAnswers = async (id: number) => {
+  const loadAnswers = useCallback(async (id: number) => {
     const res = await fetch(`/api/questions/${id}/answer`);
     if (!res.ok) return;
     const data = (await res.json()) as { answers?: Answer[] };
     setAnswers((prev) => ({ ...prev, [id]: data.answers || [] }));
-  };
+  }, []);
 
-  const ensureAnswers = async (id: number) => {
-    if (!answers[id]) await loadAnswers(id);
-  };
+  const ensureAnswers = useCallback(
+    async (id: number) => {
+      if (!answers[id]) await loadAnswers(id);
+    },
+    [answers, loadAnswers]
+  );
 
   const submitAnswer = async (id: number) => {
     const body = drafts[id];
@@ -60,7 +63,7 @@ export default function QAAccordion({
     questions.forEach((q) => {
       void ensureAnswers(q.id);
     });
-  }, [questions]);
+  }, [questions, ensureAnswers]);
 
   return (
     <div>

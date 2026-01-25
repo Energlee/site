@@ -40,9 +40,6 @@ export default function PollsPanel({
   const load = useCallback(async () => {
     const res = await fetch(`/api/polls?projectId=${projectId}`);
     if (!res.ok) {
-      if (res.status === 409) {
-        await loadMyVote(pollId);
-      }
       return;
     }
     const data = (await res.json()) as { polls?: Poll[] };

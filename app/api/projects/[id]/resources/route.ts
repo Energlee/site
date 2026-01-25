@@ -44,11 +44,7 @@ export async function POST(
   return NextResponse.json({ resource });
 }
 
-export async function PATCH(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const { id } = await params;
+export async function PATCH(request: Request) {
   const auth = await requireProfile();
   if ("error" in auth) return auth.error;
   const forbid = assertRole(auth.profile, ["developer"]);

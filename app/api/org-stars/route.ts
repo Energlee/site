@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { projects, projectStars } from "@/lib/db/schema";
 import { getDb } from "@/lib/db";
 import { assertRole, requireProfile } from "@/lib/authz";
