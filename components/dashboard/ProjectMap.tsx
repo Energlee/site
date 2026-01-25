@@ -17,6 +17,7 @@ type MapKitGlobal = {
     showsMapTypeControl?: boolean;
     showsZoomControl?: boolean;
     colorScheme?: "light" | "dark";
+    sizeToFit?: () => void;
     addAnnotation?: (annotation: unknown) => void;
     addOverlay?: (overlay: unknown) => void;
   };
@@ -62,6 +63,9 @@ export default function ProjectMap({
 }) {
   const mapRef = useRef<HTMLDivElement | null>(null);
   const mapInstance = useRef<InstanceType<MapKitGlobal["Map"]> | null>(null);
+  const mapkitRef = useRef<MapKitGlobal | null>(null);
+  const initializedRef = useRef(false);
+  const [mapReady, setMapReady] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
   useEffect(() => {
@@ -69,19 +73,33 @@ export default function ProjectMap({
       try {
         setStatus("Loading map...");
         await loadScript();
-        const mapkit = (window as Window & { mapkit?: MapKitGlobal }).mapkit;
+        const mapkit =
+          mapkitRef.current ?? (window as Window & { mapkit?: MapKitGlobal }).mapkit;
         if (!mapkit) {
           setStatus("MapKit unavailable");
           return;
         }
-        mapkit.init({
-          authorizationCallback: (done: (token: string) => void) => {
-            const token = process.env.NEXT_PUBLIC_MAPKIT_API_KEY;
-            if (!token) return setStatus("MapKit token missing");
-            done(token);
-          },
-        });
-        const map = new mapkit.Map(mapRef.current!);
+        mapkitRef.current = mapkit;
+
+        const token = process.env.NEXT_PUBLIC_MAPKIT_API_KEY;
+        if (!token) {
+          setStatus("MapKit token missing");
+          return;
+        }
+
+        if (!initializedRef.current) {
+          mapkit.init({
+            authorizationCallback: (done: (token: string) => void) => done(token),
+          });
+          initializedRef.current = true;
+        }
+
+        if (!mapRef.current) {
+          setStatus("Map container missing");
+          return;
+        }
+
+        const map = mapInstance.current ?? new mapkit.Map(mapRef.current);
         const prefersDark =
           window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? true;
         map.showsMapTypeControl = true;
@@ -89,6 +107,7 @@ export default function ProjectMap({
         map.colorScheme = prefersDark ? "dark" : "light";
         mapInstance.current = map;
         setStatus(null);
+        setMapReady(true);
       } catch {
         setStatus("Unable to reach MapKit");
       }
@@ -96,8 +115,9 @@ export default function ProjectMap({
   }, []);
 
   useEffect(() => {
-    if (!mapInstance.current) return;
-    const mapkit = (window as Window & { mapkit?: MapKitGlobal }).mapkit;
+    if (!mapInstance.current || !mapReady) return;
+    const mapkit =
+      mapkitRef.current ?? (window as Window & { mapkit?: MapKitGlobal }).mapkit;
     const map = mapInstance.current;
     if (!mapkit || !map) return;
     const center =
@@ -105,7 +125,8 @@ export default function ProjectMap({
         ? new mapkit.Coordinate(initial[0].serviceLat, initial[0].serviceLng)
         : centerLat && centerLng
         ? new mapkit.Coordinate(centerLat, centerLng)
-        : null) ?? null;
+        : null) ??
+      new mapkit.Coordinate(37.3349, -122.009);
 
     const setCenter = (coord: { latitude: number; longitude: number }) => {
       map.center = coord;
@@ -113,6 +134,7 @@ export default function ProjectMap({
         coord,
         new mapkit.CoordinateSpan(0.3, 0.3)
       );
+      map.sizeToFit?.();
     };
 
     if (center) {
@@ -153,13 +175,28 @@ export default function ProjectMap({
         }
       }
     });
-  }, [initial, centerLat, centerLng]);
+  }, [initial, centerLat, centerLng, mapReady]);
+
+  useEffect(() => {
+    if (!mapReady || !mapRef.current || !mapInstance.current) return;
+    if (typeof ResizeObserver === "undefined") return;
+    const map = mapInstance.current;
+    const observer = new ResizeObserver(() => {
+      map.sizeToFit?.();
+    });
+    observer.observe(mapRef.current);
+    return () => observer.disconnect();
+  }, [mapReady]);
 
   return (
     <div className="info-card">
       <h2 className="card-title">Projects map</h2>
       {status ? <p className="helper-text">{status}</p> : null}
-      <div ref={mapRef} className="map-canvas" style={{ minHeight: 320 }} />
+      <div
+        ref={mapRef}
+        className="map-canvas"
+        style={{ minHeight: 320, height: 320 }}
+      />
     </div>
   );
 }
