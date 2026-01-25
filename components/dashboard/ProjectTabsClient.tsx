@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import ProjectMap from "./ProjectMap";
 import TimelineCard from "./TimelineCard";
 import ProjectEditor from "./ProjectEditor";
+import ProjectChat from "./ProjectChat";
 import ProjectResources from "./ProjectResources";
 import QASection from "./QASection";
 import PollsPanel from "./PollsPanel";
@@ -77,6 +78,7 @@ export default function ProjectTabsClient({
           ["timeline", "Timeline"],
           ["info", "Info/Resources"],
           ["org", "Organization"],
+          ["chat", "Chat with AI"],
         ].map(([id, label]) => (
           <button
             key={id}
@@ -199,6 +201,7 @@ export default function ProjectTabsClient({
       ) : null}
 
       {tab === "qa" ? <QASection projectId={project.id} canAnswer={canAnswer} /> : null}
+      {tab === "chat" ? <ProjectChat projectId={project.id} /> : null}
 
       {tab === "polls" ? (
         <div>

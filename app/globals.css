@@ -1373,6 +1373,85 @@ body::after {
   margin-bottom: 0.7rem;
 }
 
+.project-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.project-chat-header {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.project-chat-thread {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.7);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.project-chat-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.project-chat-message {
+  max-width: 85%;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  padding: 0.75rem 0.9rem;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.project-chat-message.user {
+  align-self: flex-end;
+  background: rgba(101, 157, 61, 0.12);
+  border-color: rgba(101, 157, 61, 0.35);
+}
+
+.project-chat-message.assistant {
+  align-self: flex-start;
+}
+
+.project-chat-meta {
+  margin: 0 0 0.35rem;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.project-chat-body {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text);
+  white-space: pre-wrap;
+}
+
+.project-chat-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.project-chat-input label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.project-chat-error {
+  margin: 0;
+  color: #b42318;
+  font-size: 0.85rem;
+}
+
 .qa-header {
   display: flex;
   align-items: flex-start;
