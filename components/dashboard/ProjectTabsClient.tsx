@@ -19,6 +19,7 @@ export default function ProjectTabsClient({
   updates,
   role,
   profileCoords,
+  userLocationLabel,
   developerProfile,
   organizationProfile,
 }: {
@@ -26,6 +27,7 @@ export default function ProjectTabsClient({
   updates: UpdateRow[];
   role: "developer" | "organization" | "community";
   profileCoords?: { lat?: number | null; lng?: number | null };
+  userLocationLabel?: string | null;
   developerProfile?: ProfileSummary | null;
   organizationProfile?: ProfileSummary | null;
 }) {
@@ -92,6 +94,15 @@ export default function ProjectTabsClient({
             projects={[project]}
             centerLat={profileCoords?.lat ?? project.serviceLat}
             centerLng={profileCoords?.lng ?? project.serviceLng}
+            userLocation={
+              role === "community"
+                ? {
+                    lat: profileCoords?.lat ?? null,
+                    lng: profileCoords?.lng ?? null,
+                    label: userLocationLabel ?? null,
+                  }
+                : undefined
+            }
           />
           <div className="info-card summary-card">
             <div className="flex flex-row justify-between">

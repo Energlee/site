@@ -39,6 +39,9 @@ export default async function ProjectPage({
     ? await getProfileBySub(project.developerSub)
     : null;
   const organizationProfile = project.orgSub ? await getProfileBySub(project.orgSub) : null;
+  const userLocationLabel = [profile.communityAddress, profile.communityZip]
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <div className="page-shell">
@@ -56,6 +59,7 @@ export default async function ProjectPage({
             lat: profile.communityLat ?? profile.orgLat ?? profile.devHqLat,
             lng: profile.communityLng ?? profile.orgLng ?? profile.devHqLng,
           }}
+          userLocationLabel={userLocationLabel || null}
           developerProfile={
             developerProfile
               ? {

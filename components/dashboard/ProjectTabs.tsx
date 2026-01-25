@@ -15,6 +15,7 @@ export default function ProjectTabs({
   updates,
   role,
   profileCoords,
+  userLocationLabel,
   developerProfile,
   organizationProfile,
 }: {
@@ -22,6 +23,7 @@ export default function ProjectTabs({
   updates: UpdateRow[];
   role: "developer" | "organization" | "community";
   profileCoords?: { lat?: number | null; lng?: number | null };
+  userLocationLabel?: string | null;
   developerProfile?: ProfileSummary | null;
   organizationProfile?: ProfileSummary | null;
 }) {
@@ -31,6 +33,7 @@ export default function ProjectTabs({
       updates={updates}
       role={role}
       profileCoords={profileCoords}
+      userLocationLabel={userLocationLabel}
       developerProfile={developerProfile}
       organizationProfile={organizationProfile}
     />

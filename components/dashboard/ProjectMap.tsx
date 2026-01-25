@@ -19,6 +19,7 @@ type MapKitGlobal = {
     colorScheme?: "light" | "dark";
     sizeToFit?: () => void;
     addAnnotation?: (annotation: unknown) => void;
+    removeAnnotation?: (annotation: unknown) => void;
     addOverlay?: (overlay: unknown) => void;
   };
   Coordinate: new (lat: number, lng: number) => { latitude: number; longitude: number };
@@ -56,15 +57,18 @@ export default function ProjectMap({
   projects: initial,
   centerLat,
   centerLng,
+  userLocation,
 }: {
   projects: ProjectRow[];
   centerLat?: number | null;
   centerLng?: number | null;
+  userLocation?: { lat?: number | null; lng?: number | null; label?: string | null };
 }) {
   const mapRef = useRef<HTMLDivElement | null>(null);
   const mapInstance = useRef<InstanceType<MapKitGlobal["Map"]> | null>(null);
   const mapkitRef = useRef<MapKitGlobal | null>(null);
   const initializedRef = useRef(false);
+  const userAnnotationRef = useRef<unknown | null>(null);
   const [mapReady, setMapReady] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
@@ -149,6 +153,19 @@ export default function ProjectMap({
       });
     }
 
+    if (userLocation?.lat && userLocation?.lng) {
+      if (userAnnotationRef.current && map.removeAnnotation) {
+        map.removeAnnotation(userAnnotationRef.current);
+      }
+      const userCoord = new mapkit.Coordinate(userLocation.lat, userLocation.lng);
+      const userPin = new mapkit.MarkerAnnotation(userCoord, {
+        title: "You",
+        subtitle: userLocation.label ?? "Your address",
+      });
+      userAnnotationRef.current = userPin;
+      map.addAnnotation?.(userPin);
+    }
+
     initial.forEach((p) => {
       if (p.serviceLat && p.serviceLng) {
         const coord = new mapkit.Coordinate(p.serviceLat, p.serviceLng);
@@ -175,7 +192,7 @@ export default function ProjectMap({
         }
       }
     });
-  }, [initial, centerLat, centerLng, mapReady]);
+  }, [initial, centerLat, centerLng, mapReady, userLocation?.lat, userLocation?.lng, userLocation?.label]);
 
   useEffect(() => {
     if (!mapReady || !mapRef.current || !mapInstance.current) return;
@@ -192,6 +209,9 @@ export default function ProjectMap({
     <div className="info-card">
       <h2 className="card-title">Projects map</h2>
       {status ? <p className="helper-text">{status}</p> : null}
+      {userLocation?.label ? (
+        <p className="helper-text">Your address: {userLocation.label}</p>
+      ) : null}
       <div
         ref={mapRef}
         className="map-canvas"

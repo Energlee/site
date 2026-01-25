@@ -60,6 +60,13 @@ export default async function MemberDashboardPage() {
           projects={userProjects}
           centerLat={profile.communityLat}
           centerLng={profile.communityLng}
+          userLocation={{
+            lat: profile.communityLat,
+            lng: profile.communityLng,
+            label: [profile.communityAddress, profile.communityZip]
+              .filter(Boolean)
+              .join(", "),
+          }}
         />
       </div>
     </>
