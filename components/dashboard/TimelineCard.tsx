@@ -17,7 +17,7 @@ export default function TimelineCard({
     if (a.eventDate && b.eventDate) {
       return b.eventDate.localeCompare(a.eventDate);
     }
-    return b.createdAt - a.createdAt;
+    return b.createdAt.getTime() - a.createdAt.getTime();
   });
   const milestoneColor = "#f28b43";
   const progressColor = "#5aa0ff";
