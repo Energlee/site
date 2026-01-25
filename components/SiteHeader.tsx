@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { getAuth0Client } from "@/lib/auth0";
+import { auth0 } from "@/lib/auth0";
 import LoginButton from "@/components/LoginButton";
 import DashboardUser from "@/components/dashboard/DashboardUser";
 
 export default async function SiteHeader() {
-  const auth0 = await getAuth0Client();
   const session = await auth0.getSession();
   const user = session?.user;
 
