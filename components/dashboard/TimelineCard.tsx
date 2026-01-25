@@ -59,9 +59,6 @@ export default function TimelineCard({
           </div>
         </div>
       ))}
-      {sorted.length === 0 ? (
-        <p className="helper-text">No timeline updates yet.</p>
-      ) : null}
       {startPeriod ? (
         <div className="timeline-edge start">
           <div className="timeline-dot" />
