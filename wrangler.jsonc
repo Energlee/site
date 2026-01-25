@@ -13,6 +13,7 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-01-23",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "preview_urls": false,
   "assets": {
     "binding": "ASSETS",
     "directory": ".open-next/assets"
@@ -44,12 +45,15 @@
       "database_id": "4a24fd19-a58c-4d50-9d93-226c1074d1ac",
       "migrations_dir": "drizzle/migrations"
     }
-  ]
+  ],
   /**
    * Environment Variables
    * https://developers.cloudflare.com/workers/wrangler/configuration/#environment-variables
    * Note: Use secrets to store sensitive data.
    * https://developers.cloudflare.com/workers/configuration/secrets/
    */
-  // "vars": {  "MY_VARIABLE": "production_value" }
+  "vars": {
+    "AUTH0_DOMAIN": "dev-pt46apxkckpmk03d.us.auth0.com",
+    "AUTH0_CLIENT_ID": "JM0THNwongAjbq0g7oxpCuE36JrAIEio"
+  }
 }
