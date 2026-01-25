@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { projects } from "@/lib/db/schema";
+import { projects, questionCategories } from "@/lib/db/schema";
 import { getDb } from "@/lib/db";
 import { requireProfile, assertRole } from "@/lib/authz";
 
@@ -42,5 +42,13 @@ export async function POST(request: Request) {
 
   const db = await getDb();
   const [created] = await db.insert(projects).values(insert).returning();
+  const defaultCategories = ["Environmental", "Aesthetic", "Economic", "Other"];
+  await db.insert(questionCategories).values(
+    defaultCategories.map((name) => ({
+      projectId: created.id,
+      name,
+      createdBySub: auth.user.sub,
+    }))
+  );
   return NextResponse.json({ project: created });
 }

@@ -22,6 +22,41 @@
       "when": 1769305567467,
       "tag": "0002_sweet_carnage",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1769330954309,
+      "tag": "0003_giant_wolfsbane",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1769331258424,
+      "tag": "0004_question_upvotes",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1769335956810,
+      "tag": "0005_dazzling_champions",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1769337454774,
+      "tag": "0006_clammy_rawhide_kid",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1769338550772,
+      "tag": "0007_silky_kulan_gath",
+      "breakpoints": true
     }
   ]
 }

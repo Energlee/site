@@ -1,19 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-type Answer = { id: number; body: string };
+type Answer = { id: number; body: string; createdAt: number };
 
-type Question = { id: number; question: string; category: string };
+type Question = {
+  id: number;
+  question: string;
+  category: string;
+  createdAt: number;
+  askedByName: string;
+  askedByLocation: string;
+  upvotes: number;
+  upvoted: boolean;
+};
 
 export default function QAAccordion({
   questions,
   canAnswer,
+  onUpvote,
 }: {
   questions: Question[];
   canAnswer?: boolean;
+  onUpvote?: (id: number) => Promise<void> | void;
 }) {
-  const [open, setOpen] = useState<Record<number, boolean>>({});
   const [answers, setAnswers] = useState<Record<number, Answer[]>>({});
   const [drafts, setDrafts] = useState<Record<number, string>>({});
 
@@ -24,8 +34,7 @@ export default function QAAccordion({
     setAnswers((prev) => ({ ...prev, [id]: data.answers || [] }));
   };
 
-  const toggle = async (id: number) => {
-    setOpen((prev) => ({ ...prev, [id]: !prev[id] }));
+  const ensureAnswers = async (id: number) => {
     if (!answers[id]) await loadAnswers(id);
   };
 
@@ -41,36 +50,61 @@ export default function QAAccordion({
     await loadAnswers(id);
   };
 
+  const formatDateTime = (timestamp: number) =>
+    new Date(timestamp).toLocaleString();
+
+  useEffect(() => {
+    questions.forEach((q) => {
+      void ensureAnswers(q.id);
+    });
+  }, [questions]);
+
   return (
     <div>
       {questions.map((q) => (
-        <div key={q.id} className="accordion-item">
-          <button className="button ghost" onClick={() => toggle(q.id)}>
-            {open[q.id] ? "Hide" : "Show"} · {q.question}
-          </button>
-          {open[q.id] ? (
-            <div style={{ marginTop: "0.6rem" }}>
-              {(answers[q.id] || []).map((a) => (
-                <div key={a.id} className="body-text" style={{ marginBottom: "0.4rem" }}>
-                  {a.body}
-                </div>
-              ))}
-              {canAnswer ? (
-                <div style={{ display: "flex", gap: "0.6rem", marginTop: "0.6rem" }}>
-                  <input
-                    value={drafts[q.id] ?? ""}
-                    onChange={(e) =>
-                      setDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))
-                    }
-                    placeholder="Write an answer"
-                  />
-                  <button className="button primary" onClick={() => submitAnswer(q.id)}>
-                    Answer
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
+        <div key={q.id} className="qa-question">
+          <p className="qa-question-meta">
+            {q.askedByName} · {formatDateTime(q.createdAt)} · {q.askedByLocation}
+          </p>
+          <p className="qa-question-text">{q.question}</p>
+          <div className="qa-question-actions">
+            <button
+              className={`qa-icon-button ${q.upvoted ? "upvoted" : ""}`}
+              type="button"
+              onClick={() => onUpvote?.(q.id)}
+              aria-label="Upvote question"
+              aria-pressed={q.upvoted}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5l6 7h-4v7h-4v-7H6l6-7z" />
+              </svg>
+              <span className="qa-upvote-count">{q.upvotes}</span>
+            </button>
+          </div>
+          <div className="qa-answer-panel">
+            {(answers[q.id] || []).map((a) => (
+              <div key={a.id} className="qa-answer">
+                <p className="qa-answer-meta">
+                  Developer Response · {formatDateTime(a.createdAt)}
+                </p>
+                <p className="qa-answer-body">{a.body}</p>
+              </div>
+            ))}
+            {canAnswer ? (
+              <div className="qa-answer-form">
+                <input
+                  value={drafts[q.id] ?? ""}
+                  onChange={(e) =>
+                    setDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))
+                  }
+                  placeholder="Write an answer"
+                />
+                <button className="button primary" onClick={() => submitAnswer(q.id)}>
+                  Answer
+                </button>
+              </div>
+            ) : null}
+          </div>
         </div>
       ))}
     </div>

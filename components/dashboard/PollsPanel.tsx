@@ -8,6 +8,7 @@ type Poll = {
   type: string;
   optionsJson?: string | null;
   active?: boolean;
+  pinned?: boolean;
 };
 
 type VoteSummary = {
@@ -38,7 +39,12 @@ export default function PollsPanel({
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/polls?projectId=${projectId}`);
-    if (!res.ok) return;
+    if (!res.ok) {
+      if (res.status === 409) {
+        await loadMyVote(pollId);
+      }
+      return;
+    }
     const data = (await res.json()) as { polls?: Poll[] };
     const next = data.polls || [];
     setLocalPolls(next);
@@ -85,11 +91,12 @@ export default function PollsPanel({
   }, [localPolls, loadVotes, loadMyVote]);
 
   const vote = async (pollId: number, payload: { optionId?: string; freeformText?: string }) => {
-    await fetch(`/api/polls/${pollId}/vote`, {
+    const res = await fetch(`/api/polls/${pollId}/vote`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
+    if (!res.ok) return;
     await loadMyVote(pollId);
     await loadVotes(pollId);
   };
@@ -99,6 +106,7 @@ export default function PollsPanel({
       <h2 className="card-title">Polling</h2>
       {[...localPolls]
         .sort((a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)))
+        .filter((poll) => !poll.pinned)
         .map((poll) => {
         const options = poll.optionsJson
           ? (JSON.parse(poll.optionsJson) as string[])

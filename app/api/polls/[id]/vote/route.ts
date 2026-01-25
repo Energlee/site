@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { pollVotes } from "@/lib/db/schema";
+import { pollVotes, polls } from "@/lib/db/schema";
 import { getDb } from "@/lib/db";
 import { requireProfile, assertRole } from "@/lib/authz";
 
@@ -16,17 +16,39 @@ export async function POST(
   const pollId = Number(id);
   const body = (await request.json()) as Record<string, unknown>;
 
-  const insert = {
-    pollId,
-    userSub: auth.user.sub,
-    optionId: (body.optionId as string) || null,
-    freeformText: (body.freeformText as string) || null,
-  };
+  const rawOptionId = typeof body.optionId === "string" ? body.optionId : "";
+  const rawFreeformText =
+    typeof body.freeformText === "string" ? body.freeformText : "";
+  const optionId = rawOptionId.trim() || null;
+  const freeformText = rawFreeformText.trim().slice(0, 50) || null;
+
+  if (!optionId && !freeformText) {
+    return NextResponse.json({ error: "missing_vote" }, { status: 400 });
+  }
 
   const db = await getDb();
-  await db
-    .delete(pollVotes)
+  const [poll] = await db.select().from(polls).where(eq(polls.id, pollId));
+  if (!poll || poll.active === false) {
+    return NextResponse.json({ error: "poll_closed" }, { status: 400 });
+  }
+
+  const [existing] = await db
+    .select()
+    .from(pollVotes)
     .where(and(eq(pollVotes.pollId, pollId), eq(pollVotes.userSub, auth.user.sub)));
-  const [vote] = await db.insert(pollVotes).values(insert).returning();
+
+  if (existing) {
+    return NextResponse.json({ error: "already_voted" }, { status: 409 });
+  }
+
+  const [vote] = await db
+    .insert(pollVotes)
+    .values({
+      pollId,
+      userSub: auth.user.sub,
+      optionId,
+      freeformText,
+    })
+    .returning();
   return NextResponse.json({ vote });
 }

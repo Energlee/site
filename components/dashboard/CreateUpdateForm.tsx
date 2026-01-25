@@ -51,7 +51,10 @@ export default function CreateUpdateForm({
       <div className="form-grid" style={{ marginTop: "1rem" }}>
         <label className="field">
           Kind
-          <select value={kind} onChange={(e) => setKind(e.target.value)}>
+          <select
+            value={kind}
+            onChange={(e) => setKind(e.target.value as "milestone" | "progress")}
+          >
             <option value="milestone">Milestone</option>
             <option value="progress">Progress</option>
           </select>

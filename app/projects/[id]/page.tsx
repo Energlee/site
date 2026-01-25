@@ -35,6 +35,11 @@ export default async function ProjectPage({
     .from(projectUpdates)
     .where(eq(projectUpdates.projectId, Number(id)));
 
+  const developerProfile = project.developerSub
+    ? await getProfileBySub(project.developerSub)
+    : null;
+  const organizationProfile = project.orgSub ? await getProfileBySub(project.orgSub) : null;
+
   return (
     <div className="page-shell">
       <div className="glass-panel dashboard-panel">
@@ -51,6 +56,23 @@ export default async function ProjectPage({
             lat: profile.communityLat ?? profile.orgLat ?? profile.devHqLat,
             lng: profile.communityLng ?? profile.orgLng ?? profile.devHqLng,
           }}
+          developerProfile={
+            developerProfile
+              ? {
+                  sub: developerProfile.auth0Sub,
+                  displayName: developerProfile.displayName,
+                }
+              : null
+          }
+          organizationProfile={
+            organizationProfile
+              ? {
+                  sub: organizationProfile.auth0Sub,
+                  displayName: organizationProfile.displayName,
+                  orgName: organizationProfile.orgName,
+                }
+              : null
+          }
         />
       </div>
     </div>

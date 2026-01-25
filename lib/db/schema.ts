@@ -7,6 +7,8 @@ export const profiles = sqliteTable("profiles", {
   role: text("role").notNull(),
   email: text("email"),
   displayName: text("display_name"),
+  summary: text("summary"),
+  contact: text("contact"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 
@@ -109,6 +111,25 @@ export const questions = sqliteTable("questions", {
     .default(sql`(unixepoch() * 1000)`),
 });
 
+export const questionCategories = sqliteTable("question_categories", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  projectId: integer("project_id").notNull(),
+  name: text("name").notNull(),
+  createdBySub: text("created_by_sub").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+});
+
+export const questionUpvotes = sqliteTable("question_upvotes", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  questionId: integer("question_id").notNull(),
+  userSub: text("user_sub").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+});
+
 export const answers = sqliteTable("answers", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   questionId: integer("question_id").notNull(),
@@ -144,7 +165,19 @@ export const projectResources = sqliteTable("project_resources", {
   projectId: integer("project_id").notNull(),
   title: text("title").notNull(),
   url: text("url").notNull(),
+  category: text("category"),
+  starred: integer("starred", { mode: "boolean" }).notNull().default(false),
+  starReason: text("star_reason"),
   description: text("description"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+});
+
+export const projectStars = sqliteTable("project_stars", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  projectId: integer("project_id").notNull(),
+  orgSub: text("org_sub").notNull(),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
     .default(sql`(unixepoch() * 1000)`),

@@ -25,7 +25,7 @@ export default function TimelineCard({
     <div className="timeline">
       <div className="timeline-rail" aria-hidden="true" />
       {endPeriod ? (
-        <div className="timeline-edge">
+        <div className="timeline-edge end">
           <div className="timeline-dot" />
           <p className="timeline-edge-label">Projected end: {endPeriod}</p>
         </div>
@@ -63,7 +63,7 @@ export default function TimelineCard({
         <p className="helper-text">No timeline updates yet.</p>
       ) : null}
       {startPeriod ? (
-        <div className="timeline-edge">
+        <div className="timeline-edge start">
           <div className="timeline-dot" />
           <p className="timeline-edge-label">Projected start: {startPeriod}</p>
         </div>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
 import { Auth0Provider } from "@auth0/nextjs-auth0/client";
+import SiteHeader from "@/components/SiteHeader";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -29,6 +30,7 @@ export default function RootLayout({
       <body
         className={`${spaceGrotesk.variable} ${ibmPlexMono.variable} antialiased`}
       >
+        <SiteHeader />
         <Auth0Provider>{children}</Auth0Provider>
       </body>
     </html>

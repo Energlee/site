@@ -9,19 +9,25 @@ import QASection from "./QASection";
 import PollsPanel from "./PollsPanel";
 import CreatePollForm from "./CreatePollForm";
 import OrganizationTab from "./OrganizationTab";
-import type { ProjectRow, UpdateRow } from "./ProjectTabs";
+import type { ProfileSummary, ProjectRow, UpdateRow } from "./ProjectTabs";
 import CreateUpdateForm from "./CreateUpdateForm";
+import PollingOverview from "./PollingOverview";
+import Link from "next/link";
 
 export default function ProjectTabsClient({
   project,
   updates,
   role,
   profileCoords,
+  developerProfile,
+  organizationProfile,
 }: {
   project: ProjectRow;
   updates: UpdateRow[];
   role: "developer" | "organization" | "community";
   profileCoords?: { lat?: number | null; lng?: number | null };
+  developerProfile?: ProfileSummary | null;
+  organizationProfile?: ProfileSummary | null;
 }) {
   const [tab, setTab] = useState("summary");
   const [updateList, setUpdateList] = useState(updates);
@@ -89,22 +95,22 @@ export default function ProjectTabsClient({
           />
           <div className="info-card summary-card">
             <div className="flex flex-row justify-between">
-            <h2 className="card-title">Summary</h2>
-            {role === "developer" && (
-              <button
+              <h2 className="card-title summary-section-title">Summary</h2>
+              {role === "developer" && (
+                <button
                   className="button primary"
                   type="button"
                   onClick={() => setShowProjectEditor(true)}
                 >
                   Edit project
                 </button>
-            )}
+              )}
             </div>
             <div
               className="body-text"
               dangerouslySetInnerHTML={{ __html: project.summary ?? "No summary yet." }}
             />
-            <h3 className="card-title" style={{ marginTop: "1rem" }}>
+            <h3 className="card-title summary-section-title" style={{ marginTop: "1rem" }}>
               Description
             </h3>
             <div
@@ -118,16 +124,63 @@ export default function ProjectTabsClient({
                 {covered ? "You are within the service area" : "Outside service area"}
               </p>
             ) : null}
-            <h3 className="card-title" style={{ marginTop: "1rem" }}>
+            <h3 className="card-title summary-section-title" style={{ marginTop: "1rem" }}>
               Details
             </h3>
             <ul className="review-list">
-              <li>Status: {project.status}</li>
-              <li>Type: {project.type ?? "n/a"}</li>
-              <li>Capacity: {project.capacityMw ?? "n/a"} MW</li>
-              <li>Homes powered: {project.homesPowered ?? "n/a"}</li>
+              {developerProfile ? (
+                <li className="detail-profile">
+                  <span className="detail-label">Developer</span>
+                  <Link
+                    className="detail-profile-card"
+                    href={`/profiles/${encodeURIComponent(developerProfile.sub)}`}
+                  >
+                    <span className="detail-profile-avatar">
+                      {developerProfile.displayName?.[0] ?? "D"}
+                    </span>
+                    <span>
+                      {developerProfile.displayName ??
+                        developerProfile.orgName ??
+                        "Developer"}
+                    </span>
+                  </Link>
+                </li>
+              ) : null}
+              {organizationProfile ? (
+                <li className="detail-profile">
+                  <span className="detail-label">Organization</span>
+                  <Link
+                    className="detail-profile-card"
+                    href={`/profiles/${encodeURIComponent(organizationProfile.sub)}`}
+                  >
+                    <span className="detail-profile-avatar">
+                      {organizationProfile.displayName?.[0] ??
+                        organizationProfile.orgName?.[0] ??
+                        "O"}
+                    </span>
+                    <span>
+                      {organizationProfile.orgName ??
+                        organizationProfile.displayName ??
+                        "Organization"}
+                    </span>
+                  </Link>
+                </li>
+              ) : null}
               <li>
-                Timeline: {project.startPeriod ?? "n/a"} → {project.endPeriod ?? "n/a"}
+                <strong>Status:</strong> {project.status}
+              </li>
+              <li>
+                <strong>Type:</strong> {project.type ?? "n/a"}
+              </li>
+              <li>
+                <strong>Capacity:</strong> {project.capacityMw ?? "n/a"} MW
+              </li>
+              <li>
+                <strong>Homes powered:</strong> {project.homesPowered ?? "n/a"}
+              </li>
+              <li>
+                <strong>Timeline:</strong> {project.startPeriod ?? "n/a"} →{" "}
+                {project.endPeriod ?? "n/a"}
               </li>
             </ul>
           </div>
@@ -138,6 +191,7 @@ export default function ProjectTabsClient({
 
       {tab === "polls" ? (
         <div>
+          <PollingOverview projectId={project.id} canVote={role !== "developer"} />
           {role === "developer" ? (
             <div className="timeline-header">
               <h2 className="card-title">Polling</h2>

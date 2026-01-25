@@ -7,7 +7,19 @@ type Question = {
   id: number;
   question: string;
   category: string;
+  createdAt: number;
+  askedByName: string;
+  askedByLocation: string;
+  upvotes: number;
+  upvoted: boolean;
 };
+
+type Category = {
+  id?: number;
+  name: string;
+};
+
+const defaultCategoryNames = ["Environmental", "Aesthetic", "Economic", "Other"];
 
 export default function QASection({
   projectId,
@@ -17,65 +29,232 @@ export default function QASection({
   canAnswer?: boolean;
 }) {
   const [questions, setQuestions] = useState<Question[]>([]);
-  const [newQuestion, setNewQuestion] = useState("");
-  const [category, setCategory] = useState("general");
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [newQuestionByCategory, setNewQuestionByCategory] = useState<
+    Record<string, string>
+  >({});
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/questions?projectId=${projectId}`);
-    if (!res.ok) return;
-    const data = (await res.json()) as { questions?: Question[] };
-    setQuestions(data.questions ?? []);
+    const [questionRes, categoryRes] = await Promise.all([
+      fetch(`/api/questions?projectId=${projectId}`),
+      fetch(`/api/question-categories?projectId=${projectId}`),
+    ]);
+
+    if (questionRes.ok) {
+      const data = (await questionRes.json()) as { questions?: Question[] };
+      setQuestions(data.questions ?? []);
+    }
+
+    if (categoryRes.ok) {
+      const data = (await categoryRes.json()) as { categories?: Category[] };
+      setCategories(data.categories ?? []);
+    }
   }, [projectId]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  const submitQuestion = async () => {
+  const submitQuestion = async (categoryName: string) => {
+    const draft = newQuestionByCategory[categoryName]?.trim();
+    if (!draft) return;
     setLoading(true);
     await fetch("/api/questions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ projectId, question: newQuestion, category }),
+      body: JSON.stringify({ projectId, question: draft, category: categoryName }),
     });
-    setNewQuestion("");
+    setNewQuestionByCategory((prev) => ({ ...prev, [categoryName]: "" }));
     await load();
     setLoading(false);
   };
 
+  const submitCategory = async () => {
+    const name = newCategoryName.trim();
+    if (!name) return;
+    setLoading(true);
+    await fetch("/api/question-categories", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ projectId, name }),
+    });
+    setNewCategoryName("");
+    await load();
+    setLoading(false);
+  };
+
+  const removeCategory = async (categoryId?: number) => {
+    if (!categoryId) return;
+    setLoading(true);
+    await fetch(`/api/question-categories/${categoryId}`, { method: "DELETE" });
+    await load();
+    setLoading(false);
+  };
+
+  const categoryBuckets: Category[] = (() => {
+    const list: Category[] =
+      categories.length > 0
+        ? categories.map((category) => ({
+            id: category.id,
+            name: category.name,
+          }))
+        : defaultCategoryNames.map((name) => ({ name }));
+    const fromQuestions: Category[] = Array.from(
+      new Set(questions.map((q) => q.category).filter(Boolean))
+    ).map((name) => ({ name }));
+    const merged = [...list, ...fromQuestions];
+    const seen = new Set<string>();
+    return merged.filter((category) => {
+      const key = category.name.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  })();
+
+  const toggleCategory = (name: string) => {
+    setOpenCategories((prev) => ({ ...prev, [name]: !prev[name] }));
+  };
 
   return (
     <div className="info-card">
-      <h2 className="card-title">Q&A</h2>
-      <div className="field-full" style={{ display: "grid", gap: "0.6rem" }}>
-        <select value={category} onChange={(e) => setCategory(e.target.value)}>
-          <option value="general">General</option>
-          <option value="org">Organization</option>
-          <option value="other">Other</option>
-        </select>
-        <input
-          value={newQuestion}
-          onChange={(e) => setNewQuestion(e.target.value)}
-          placeholder="Ask a question"
-        />
-        <button
-          className="button primary"
-          disabled={!newQuestion || loading}
-          onClick={submitQuestion}
-        >
-          {loading ? "Submitting..." : "Submit"}
-        </button>
+      <div className="qa-header">
+        <h2 className="card-title">Q&A</h2>
+        {canAnswer ? (
+          <div className="qa-category-add">
+            <input
+              value={newCategoryName}
+              onChange={(e) => setNewCategoryName(e.target.value)}
+              placeholder="Add question category"
+            />
+            <button
+              className="button primary"
+              disabled={!newCategoryName.trim() || loading}
+              onClick={submitCategory}
+            >
+              Add category
+            </button>
+          </div>
+        ) : null}
       </div>
-      {(["general", "org", "other"] as const).map((bucket) => (
-        <div key={bucket} style={{ marginTop: "1rem" }}>
-          <p className="detail-label">{bucket}</p>
-          <QAAccordion
-            questions={questions.filter((q) => q.category === bucket)}
-            canAnswer={canAnswer}
-          />
-        </div>
-      ))}
+
+      <div className="qa-categories">
+        {categoryBuckets.map((category) => {
+          const open = openCategories[category.name] ?? false;
+          const sortedQuestions = questions
+            .filter(
+              (q) => q.category.toLowerCase() === category.name.toLowerCase()
+            )
+            .sort((a, b) => {
+              if (b.upvotes !== a.upvotes) return b.upvotes - a.upvotes;
+              return b.createdAt - a.createdAt;
+            });
+          return (
+            <div key={category.name} className="qa-category">
+              <div
+                className="qa-category-row"
+                role="button"
+                tabIndex={0}
+                onClick={() => toggleCategory(category.name)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    toggleCategory(category.name);
+                  }
+                }}
+                aria-expanded={open}
+                aria-label={
+                  open ? `Collapse ${category.name}` : `Expand ${category.name}`
+                }
+              >
+                <span className="qa-category-name">{category.name}</span>
+                <div className="qa-category-actions">
+                  {canAnswer && category.id ? (
+                    <button
+                      className="button ghost qa-category-remove"
+                      type="button"
+                      disabled={loading}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        removeCategory(category.id);
+                      }}
+                    >
+                      Remove
+                    </button>
+                  ) : null}
+                  <button
+                    className="qa-category-toggle"
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      toggleCategory(category.name);
+                    }}
+                    aria-label={open ? "Collapse category" : "Expand category"}
+                  >
+                    <span className="qa-toggle-icon">{open ? "–" : "+"}</span>
+                  </button>
+                </div>
+              </div>
+              {open ? (
+                <div className="qa-category-body">
+                  <QAAccordion
+                    questions={sortedQuestions}
+                    canAnswer={canAnswer}
+                    onUpvote={async (id) => {
+                      setLoading(true);
+                      const res = await fetch(`/api/questions/${id}/upvote`, {
+                        method: "POST",
+                      });
+                      if (res.ok) {
+                        const data = (await res.json()) as {
+                          question?: { id: number; upvotes: number };
+                          upvoted?: boolean;
+                        };
+                        if (data.question) {
+                          setQuestions((prev) =>
+                            prev.map((q) =>
+                              q.id === data.question?.id
+                                ? {
+                                    ...q,
+                                    upvotes: data.question.upvotes,
+                                    upvoted: Boolean(data.upvoted),
+                                  }
+                                : q
+                            )
+                          );
+                        }
+                      }
+                      setLoading(false);
+                    }}
+                  />
+                  <div className="qa-question-form">
+                    <input
+                      value={newQuestionByCategory[category.name] ?? ""}
+                      onChange={(e) =>
+                        setNewQuestionByCategory((prev) => ({
+                          ...prev,
+                          [category.name]: e.target.value,
+                        }))
+                      }
+                      placeholder={`Ask about ${category.name}`}
+                    />
+                    <button
+                      className="button primary"
+                      disabled={!newQuestionByCategory[category.name]?.trim() || loading}
+                      onClick={() => submitQuestion(category.name)}
+                    >
+                      {loading ? "Submitting..." : "Submit"}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
