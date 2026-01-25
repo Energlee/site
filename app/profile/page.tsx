@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { getAuth0Client } from "@/lib/auth0";
+import { auth0 } from "@/lib/auth0";
 import { getProfileBySub } from "@/lib/onboarding";
 import { dashboardPathForRole } from "@/lib/routes";
 import { getDb } from "@/lib/db";
@@ -15,7 +15,6 @@ export default async function ProfilePage({
   searchParams?: Promise<{ tab?: string }>;
 }) {
   const params = searchParams ? await searchParams : undefined;
-  const auth0 = await getAuth0Client();
   const session = await auth0.getSession();
   const user = session?.user;
   if (!user?.sub) redirect("/login");

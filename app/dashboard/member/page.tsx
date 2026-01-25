@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
-import { getAuth0Client } from "@/lib/auth0";
+import { auth0 } from "@/lib/auth0";
 import { getDb } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
 import { getProfileBySub } from "@/lib/onboarding";
@@ -11,7 +11,6 @@ import ProjectMap from "@/components/dashboard/ProjectMap";
 type ProjectRow = InferSelectModel<typeof projects>;
 
 export default async function MemberDashboardPage() {
-  const auth0 = await getAuth0Client();
   const session = await auth0.getSession();
   const user = session?.user;
 

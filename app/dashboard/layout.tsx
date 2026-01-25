@@ -1,12 +1,11 @@
 import { redirect } from "next/navigation";
-import { getAuth0Client } from "@/lib/auth0";
+import { auth0 } from "@/lib/auth0";
 
 export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const auth0 = await getAuth0Client();
   const session = await auth0.getSession();
   const user = session?.user;
 
