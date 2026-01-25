@@ -12,7 +12,7 @@
   "name": "energlee",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-01-23",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public", "nodejs_compat_populate_process_env"],
   "preview_urls": false,
   "workers_dev": false,
   "assets": {
