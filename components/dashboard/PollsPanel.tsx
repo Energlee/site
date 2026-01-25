@@ -98,6 +98,14 @@ export default function PollsPanel({
     await loadVotes(pollId);
   };
 
+  const removeVote = async (pollId: number) => {
+    const res = await fetch(`/api/polls/${pollId}/vote`, { method: "DELETE" });
+    if (!res.ok) return;
+    setMyVotes((prev) => ({ ...prev, [pollId]: null }));
+    setFreeform((prev) => ({ ...prev, [pollId]: "" }));
+    await loadVotes(pollId);
+  };
+
   return (
     <div className="info-card">
       <h2 className="card-title">Polling</h2>
@@ -142,24 +150,37 @@ export default function PollsPanel({
               </p>
             ) : null}
             {poll.type === "freeform" ? (
-              <div style={{ display: "flex", gap: "0.6rem" }}>
-                <input
-                  value={freeform[poll.id] ?? ""}
-                  onChange={(e) =>
-                    setFreeform((prev) => ({ ...prev, [poll.id]: e.target.value }))
-                  }
-                  placeholder="Your response"
-                  disabled={!canVote}
-                />
-                <button
-                  className="button primary"
-                  onClick={() => vote(poll.id, { freeformText: freeform[poll.id] })}
-                  disabled={!canVote}
-                >
-                  Submit
-                </button>
-                {/* {!canVote ? <span className="helper-text">Voting disabled.</span> : null} */}
-              </div>
+              <>
+                <div style={{ display: "flex", gap: "0.6rem" }}>
+                  <input
+                    value={freeform[poll.id] ?? ""}
+                    onChange={(e) =>
+                      setFreeform((prev) => ({ ...prev, [poll.id]: e.target.value }))
+                    }
+                    placeholder="Your response"
+                    disabled={!canVote || poll.active === false}
+                  />
+                  <button
+                    className="button primary"
+                    onClick={() => vote(poll.id, { freeformText: freeform[poll.id] })}
+                    disabled={!canVote || poll.active === false}
+                  >
+                    Submit
+                  </button>
+                  {myVote?.freeformText ? (
+                    <button
+                      className="button ghost"
+                      onClick={() => removeVote(poll.id)}
+                      disabled={!canVote || poll.active === false}
+                    >
+                      Remove vote
+                    </button>
+                  ) : null}
+                </div>
+                <p className="helper-text" style={{ marginTop: "0.4rem" }}>
+                  {myVote?.freeformText ? "You voted." : "No vote yet."}
+                </p>
+              </>
             ) : (
               <>
                 <div className="pill-row">
@@ -168,13 +189,26 @@ export default function PollsPanel({
                       key={opt}
                       className={`status-pill ${myVote?.optionId === opt ? "active" : ""}`}
                       onClick={() => vote(poll.id, { optionId: opt })}
-                      disabled={!canVote}
+                      disabled={!canVote || poll.active === false}
                     >
                       {opt}
                     </button>
                   ))}
                 </div>
-                {/* {!canVote ? <p className="helper-text">Voting disabled.</p> : null} */}
+                <div style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
+                  <p className="helper-text" style={{ marginTop: "0.4rem" }}>
+                    {myVote?.optionId ? "You voted." : "No vote yet."}
+                  </p>
+                  {myVote?.optionId ? (
+                    <button
+                      className="button ghost"
+                      onClick={() => removeVote(poll.id)}
+                      disabled={!canVote || poll.active === false}
+                    >
+                      Remove vote
+                    </button>
+                  ) : null}
+                </div>
                 <div className="poll-breakdown">
                   <div
                     className="poll-pie"

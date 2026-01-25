@@ -151,6 +151,16 @@ export default function PollingOverview({
     [loadMyVote, loadVotes]
   );
 
+  const removeVote = useCallback(
+    async (pollId: number) => {
+      const res = await fetch(`/api/polls/${pollId}/vote`, { method: "DELETE" });
+      if (!res.ok) return;
+      setMyVotes((prev) => ({ ...prev, [pollId]: null }));
+      await loadVotes(pollId);
+    },
+    [loadVotes]
+  );
+
   useEffect(() => {
     loadPolls();
   }, [loadPolls]);
@@ -274,7 +284,20 @@ export default function PollingOverview({
           >
             Add
           </button>
+          {prosPoll && myVotes[prosPoll.id] ? (
+            <button
+              className="button ghost"
+              type="button"
+              onClick={() => removeVote(prosPoll.id)}
+              disabled={!canVote || prosPoll.active === false}
+            >
+              Remove vote
+            </button>
+          ) : null}
         </div>
+        <p className="helper-text" style={{ marginTop: "0.4rem" }}>
+          {prosPoll && myVotes[prosPoll.id] ? "You voted." : "No vote yet."}
+        </p>
       </div>
 
       <div className="polling-panel polling-consensus">
@@ -326,6 +349,21 @@ export default function PollingOverview({
               </button>
             );
           })}
+        </div>
+        <div style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
+          <p className="helper-text" style={{ marginTop: "0.4rem" }}>
+            {consensusPoll && myVotes[consensusPoll.id] ? "You voted." : "No vote yet."}
+          </p>
+          {consensusPoll && myVotes[consensusPoll.id] ? (
+            <button
+              className="button ghost"
+              type="button"
+              onClick={() => removeVote(consensusPoll.id)}
+              disabled={!canVote || consensusPoll.active === false}
+            >
+              Remove vote
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -390,7 +428,20 @@ export default function PollingOverview({
           >
             Add
           </button>
+          {concernsPoll && myVotes[concernsPoll.id] ? (
+            <button
+              className="button ghost"
+              type="button"
+              onClick={() => removeVote(concernsPoll.id)}
+              disabled={!canVote || concernsPoll.active === false}
+            >
+              Remove vote
+            </button>
+          ) : null}
         </div>
+        <p className="helper-text" style={{ marginTop: "0.4rem" }}>
+          {concernsPoll && myVotes[concernsPoll.id] ? "You voted." : "No vote yet."}
+        </p>
       </div>
     </div>
   );
