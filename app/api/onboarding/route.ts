@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { auth0 } from "@/lib/auth0";
+import { getAuth0Client } from "@/lib/auth0";
 import { getProfileBySub, upsertProfile } from "@/lib/onboarding";
 
 const ALLOWED_ROLES = new Set(["community", "organization", "developer"]);
 
 export async function GET() {
+  const auth0 = await getAuth0Client();
   const session = await auth0.getSession();
   const user = session?.user;
 
@@ -18,6 +19,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const auth0 = await getAuth0Client();
   const session = await auth0.getSession();
   const user = session?.user;
 

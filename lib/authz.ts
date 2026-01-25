@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { auth0 } from "@/lib/auth0";
+import { getAuth0Client } from "@/lib/auth0";
 import { getProfileBySub } from "@/lib/onboarding";
 
 export type Role = "community" | "organization" | "developer";
-type Session = Awaited<ReturnType<typeof auth0.getSession>>;
+type Auth0ClientType = Awaited<ReturnType<typeof getAuth0Client>>;
+type Session = Awaited<ReturnType<Auth0ClientType["getSession"]>>;
 type User = NonNullable<NonNullable<Session>["user"]>;
 type Profile = NonNullable<Awaited<ReturnType<typeof getProfileBySub>>>;
 type AuthError = { error: NextResponse };
@@ -11,6 +12,7 @@ type AuthUser = { user: User };
 type AuthProfile = { user: User; profile: Profile };
 
 export async function requireAuth(): Promise<AuthError | AuthUser> {
+  const auth0 = await getAuth0Client();
   const session = await auth0.getSession();
   const user = session?.user;
   if (!user?.sub) {

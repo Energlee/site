@@ -1,9 +1,10 @@
 // import Image from "next/image";
 import { redirect } from "next/navigation";
-import { auth0 } from "@/lib/auth0";
+import { getAuth0Client } from "@/lib/auth0";
 import LoginButton from "@/components/LoginButton";
 
 export default async function LoginPage() {
+  const auth0 = await getAuth0Client();
   const session = await auth0.getSession();
 
   if (session?.user) {

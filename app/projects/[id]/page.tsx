@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { auth0 } from "@/lib/auth0";
+import { getAuth0Client } from "@/lib/auth0";
 import { getDb } from "@/lib/db";
 import { getProfileBySub } from "@/lib/onboarding";
 import { dashboardPathForRole } from "@/lib/routes";
@@ -14,6 +14,7 @@ export default async function ProjectPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const auth0 = await getAuth0Client();
   const session = await auth0.getSession();
   const user = session?.user;
 
