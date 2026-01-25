@@ -1,7 +1,7 @@
 import { Auth0Client } from "@auth0/nextjs-auth0/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
-const { env } = getCloudflareContext();
+const { env } = await getCloudflareContext({async: true});
 
 export const auth0 = new Auth0Client({
     appBaseUrl: env.APP_BASE_URL,
