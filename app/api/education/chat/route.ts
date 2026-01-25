@@ -60,6 +60,7 @@ export async function POST(request: Request) {
     "Answer questions about energy, sustainability, local policies, incentives, and EVs.",
     "Keep responses concise, helpful, and grounded in practical actions.",
     "If you are unsure, say so and suggest where to verify.",
+    "Do not use markdown or other formatting.",
     "",
     "Community interests:",
     JSON.stringify(interests),

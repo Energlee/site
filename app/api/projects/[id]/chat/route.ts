@@ -153,7 +153,7 @@ export async function POST(request: Request, context: RouteContext) {
     "Answer only using the provided project context. If the answer is not in the context, say you do not have that information.",
     "Be concise and friendly. Ask a brief follow-up question when it would help clarify.",
     "Do not make up information or project details.",
-    "Do not use markdown.",
+    "Do not use markdown or other formatting.",
     "",
     "Project context:",
     JSON.stringify(contextPayload),

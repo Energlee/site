@@ -135,6 +135,7 @@ export async function POST(request: Request) {
     "Provide a concise summary for each category and an overall summary across all categories.",
     "Focus on important, decision-relevant information from the questions and answers.",
     "Keep each summary to 1-3 sentences. Exclude unanswered questions.",
+    "Do not use markdown formatting.",
     "",
     "Answered Q&A data:",
     JSON.stringify(
